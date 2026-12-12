@@ -288,9 +288,9 @@ async def wechat_recall_own_message(self, event: AstrMessageEvent, message_id: s
 
 - **内容循环**：同样的规范化文本/高相似文本在连续 A→B→A→B 往返中多次重复（例如 3 轮），触发熔断。
 - **时间循环**：60 秒内出现至少 3 组很短间隔的双向自动往返，且回复内容出现显著重复或模式相似，触发熔断。
-- **硬兜底**：同一会话 60 秒内产生 8 次由机器人自动发送的响应时进入熔断。此条件有正常高频聊天误报风险，必须在 SPEC/README 明确，且绝不能影响其他 Thread。
+- **硬兜底**：同一会话 60 秒内产生 40 次由机器人自动发送的响应时进入熔断。此条件有正常高频聊天误报风险，必须在 SPEC/README 明确，且绝不能影响其他 Thread。
 - 所有模式匹配必须有界，禁止额外调用 LLM 进行检测。
-- 同一会话一旦命中，熔断 10 分钟，并清理该会话在内存中的循环轨迹。
+- 同一会话一旦命中，熔断 1 分钟，并清理该会话在内存中的循环轨迹。
 - 冷却结束自动恢复；重启后仍保留剩余冷却时间。
 
 **关键执行边界**：
@@ -306,7 +306,7 @@ async def wechat_recall_own_message(self, event: AstrMessageEvent, message_id: s
 ### 14.4 对外行为
 
 - 正常聊天：保持原有唤醒逻辑，不额外触发工具。
-- 识别循环：当前会话立即静默，10 分钟后正常工作。
+- 识别循环：当前会话立即静默，1 分钟后正常工作。
 - 其他群、其他私聊和其他账号：完全不受影响。
 - 无法确定是否循环：保守执行；但硬限额保证最坏情况有上界。
 
@@ -339,7 +339,7 @@ async def wechat_recall_own_message(self, event: AstrMessageEvent, message_id: s
 "admin_token_file": "",
 ```
 
-- `Loop Breaker` 默认开启：60 秒检测窗、10 分钟熔断、8 次兜底，首版用常量即可；避免膨胀配置界面。
+- `Loop Breaker` 默认开启：60 秒检测窗、1 分钟熔断、40 次兜底，首版用常量即可；避免膨胀配置界面。
 - 保持原有 `allowed_users`、`allowed_groups`、`enable_private_reply`、`group_reply_mode`、`unique_session` 不变。
 - 如需管理员操作权限，读取 `wechat_action_admins` 的真实 `senderId`；空列表不等于所有人可执行高权限管理操作。
 - T5（机器人自己昵称）与 T6/T7 分开授权：T5 可以向允许的群成员开放；T6/T7 默认管理员专用。
@@ -377,7 +377,7 @@ async def wechat_recall_own_message(self, event: AstrMessageEvent, message_id: s
 - 已进入模型队列的并发回复在最终发送前被阻断。
 - 图片、语音、媒体错误提示和群摘要发送路径不能绕过。
 - 熔断只影响一个 `(account, thread)`；其他群、私聊、其他账号不受影响。
-- 重启保留 10 分钟冷却剩余时长；过期恢复；重复 SSE 回放不重复计数。
+- 重启保留 1 分钟冷却剩余时长；过期恢复；重复 SSE 回放不重复计数。
 - 熔断时不发“我退出了”“暂停”或任何其他提示；不调用 `leaveGroup`。
 - SSE Cursor、消息状态、已有发送回执与撤回事件无回归。
 
