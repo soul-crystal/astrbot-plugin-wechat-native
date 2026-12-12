@@ -1,7 +1,7 @@
 # SPEC — AstrBot WeChat Native v1.5.1：群聊互动、历史查询、微信操作与 Loop Breaker
 
 - **版本**：1.0（最终需求基线）
-- **目标仓库**：[neozhu/astrbot-plugin-wechat-native](https://github.com/neozhu/astrbot-plugin-wechat-native)
+- **目标仓库**：[soul-crystal/astrbot-plugin-wechat-native](https://github.com/soul-crystal/astrbot-plugin-wechat-native)
 - **目标依赖**：[thisnick/agent-wechat `v1.5.1`](https://github.com/thisnick/agent-wechat/releases/tag/v1.5.1)
 - **范围**：7 个 AstrBot LLM Function Tools + 1 个 Adapter 内置 Loop Breaker
 - **基本原则**：现有插件内集成；Native `/v1` API 为唯一微信执行通道；无独立插件、服务、RAG、向量库或新数据库；不破坏原有 SSE、媒体、出站回执和去重能力。
@@ -421,6 +421,6 @@ ruff check .
 - [Native v1.5.1 群管理文档](https://github.com/thisnick/agent-wechat/blob/v1.5.1/docs/src/content/docs/use/groups.mdx)
 - [Native v1.5.1 SDK 源码](https://github.com/thisnick/agent-wechat/blob/v1.5.1/packages/shared/src/native-client.ts)
 - [Native v1.5.1 类型定义](https://github.com/thisnick/agent-wechat/blob/v1.5.1/packages/shared/src/native.generated.ts)
-- [已有适配器源码](https://github.com/neozhu/astrbot-plugin-wechat-native)
+- [已有适配器源码](https://github.com/soul-crystal/astrbot-plugin-wechat-native)
 
 **最终交付物**：在现有插件内实现 7 个 LLM Tools、1 个 Loop Breaker 机制，所有高权限写操作无需二次确认但必须受真实权限与可恢复幂等约束。项目保持可部署、可回归测试和可维护。

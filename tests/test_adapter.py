@@ -1139,7 +1139,15 @@ def test_metadata_validates_with_astrbot_loader():
     metadata = PluginManager._load_plugin_metadata(str(ROOT))
     assert metadata.name == "astrbot_plugin_wechat_native"
     assert metadata.display_name == "WeChat Native"
-    assert metadata.author == "neozhu"
+    assert metadata.author == "soul-crystal"
+    # AstrBot's updater falls back to metadata.repo when no source is chosen,
+    # so this must stay on this project's own repository.
+    assert metadata.repo == (
+        "https://github.com/soul-crystal/astrbot-plugin-wechat-native"
+    )
+    assert metadata.links["issues"].endswith(
+        "/soul-crystal/astrbot-plugin-wechat-native/issues"
+    )
 
 
 async def test_old_recall_identity_does_not_stop_current_event(serve, tmp_path):

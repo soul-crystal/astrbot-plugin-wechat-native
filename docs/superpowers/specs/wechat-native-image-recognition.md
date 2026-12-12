@@ -1,6 +1,6 @@
 # SPEC: WeChat Native Image Recognition
 
-**Repository:** https://github.com/neozhu/astrbot-plugin-wechat-native  
+**Repository:** https://github.com/soul-crystal/astrbot-plugin-wechat-native  
 **Native:** agent-wechat-native v1.3.3  
 **AstrBot:** >=4.29.3,<5  
 **Language:** Python 3.12+  
@@ -540,7 +540,7 @@ The implementation is complete when:
 
 ## References
 
-- Plugin: https://github.com/neozhu/astrbot-plugin-wechat-native
+- Plugin: https://github.com/soul-crystal/astrbot-plugin-wechat-native
 - Native Media API: https://github.com/thisnick/agent-wechat/blob/v1.3.3/docs/src/content/docs/use/api.mdx
 - Native image quality: https://github.com/thisnick/agent-wechat/blob/v1.3.3/docs/src/content/docs/use/quality.mdx
 - Native message types: https://github.com/thisnick/agent-wechat/blob/v1.3.3/docs/src/content/docs/how-it-works/message-types.mdx

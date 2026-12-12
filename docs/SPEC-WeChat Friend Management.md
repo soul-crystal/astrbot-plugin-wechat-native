@@ -1,6 +1,6 @@
 # SPEC — WeChat Friend Management
 
-**Target Repository:** `neozhu/astrbot-plugin-wechat-native`  
+**Target Repository:** `soul-crystal/astrbot-plugin-wechat-native`  
 **Base Branch:** `main`  
 **Native API:** `agent-wechat v2.7.1`  
 **AstrBot:** `>=4.29.3,<5`  

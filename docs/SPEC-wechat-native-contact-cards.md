@@ -2,7 +2,7 @@
 
 ## 1. Overview
 
-**Project:** neozhu/astrbot-plugin-wechat-native
+**Project:** soul-crystal/astrbot-plugin-wechat-native
 
 **Target:** agent-wechat v3.9.0+
 

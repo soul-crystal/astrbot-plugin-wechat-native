@@ -2,7 +2,7 @@
 
 如果已经在用 AstrBot 管理模型和插件，想在微信里继续使用，通常还需要解决一层接入问题：微信消息怎么进入 AstrBot，AstrBot 生成的文本、图片和语音又怎么回到微信？
 
-[WeChat Native](https://github.com/neozhu/astrbot-plugin-wechat-native) 做的就是这层适配。它作为 AstrBot 插件运行，通过 [agent-wechat-native](https://github.com/thisnick/agent-wechat) 的 `/v1` API 连接个人微信，不需要再单独部署一个 Bridge 服务。Native 本身仍然需要运行并登录微信，AstrBot 也需要配置可用的模型。
+[WeChat Native](https://github.com/soul-crystal/astrbot-plugin-wechat-native) 做的就是这层适配。它作为 AstrBot 插件运行，通过 [agent-wechat-native](https://github.com/thisnick/agent-wechat) 的 `/v1` API 连接个人微信，不需要再单独部署一个 Bridge 服务。Native 本身仍然需要运行并登录微信，AstrBot 也需要配置可用的模型。
 
 这篇文章聊聊它的接入方式，以及比“收到消息、调用模型、发回结果”更容易被忽略的几个细节。
 
@@ -21,12 +21,12 @@
 先启动 Native 并完成微信登录，记下 `wx accounts list` 返回的账号 ID。然后在 AstrBot 的「插件管理 → 从链接安装」中填入：
 
 ```text
-https://github.com/neozhu/astrbot-plugin-wechat-native
+https://github.com/soul-crystal/astrbot-plugin-wechat-native
 ```
 
 安装后，在「机器人 → 新增机器人」中选择 **WeChat Native**，填写 Native 地址、账号 ID 和 Token。使用 Token 文件时，`token_file` 要填 AstrBot 进程实际能读到的路径；如果 AstrBot 在容器里，这通常是**容器内路径**。Token 需要目标账号的 `read`、`send`、`media` 权限。
 
-![WeChat Native 机器人参数配置](https://raw.githubusercontent.com/neozhu/astrbot-plugin-wechat-native/main/docs/wechat-nactive.png)
+![WeChat Native 机器人参数配置](https://raw.githubusercontent.com/soul-crystal/astrbot-plugin-wechat-native/main/docs/wechat-nactive.png)
 
 接着给机器人选择 AstrBot 配置文件，设置模型和人格。插件的可视化视图里有连接测试：API 显示已连接，只说明 Native API 验证通过；微信账号在线状态是另一项信息，模型和消息发送是否正常还需要实际发消息测试。
 
@@ -68,4 +68,4 @@ https://github.com/neozhu/astrbot-plugin-wechat-native
 
 这个插件的重点是把微信侧能力接到 AstrBot 已有的会话和模型体系中。快速试用时，先跑通 Native 登录、API 连接、模型配置和一条私聊，再逐步打开群聊、媒体和摘要，会比较容易定位问题。
 
-项目地址：[neozhu/astrbot-plugin-wechat-native](https://github.com/neozhu/astrbot-plugin-wechat-native)。完整部署步骤、配置项和限制以仓库 README 为准。请仅接入自己有权操作的微信账号。
+项目地址：[soul-crystal/astrbot-plugin-wechat-native](https://github.com/soul-crystal/astrbot-plugin-wechat-native)。完整部署步骤、配置项和限制以仓库 README 为准。请仅接入自己有权操作的微信账号。

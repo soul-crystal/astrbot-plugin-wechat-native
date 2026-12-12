@@ -1,7 +1,7 @@
 # Development SPEC — WeChat Native QR Login & Cross-Platform Connection Alerts
 
 > **版本：2.0（重新生成）** · **日期：2026-11-12** · **状态：Ready for Implementation**  
-> **项目：** [`neozhu/astrbot-plugin-wechat-native`](https://github.com/neozhu/astrbot-plugin-wechat-native)  
+> **项目：** [`soul-crystal/astrbot-plugin-wechat-native`](https://github.com/soul-crystal/astrbot-plugin-wechat-native)  
 > **Native 兼容基线：** `thisnick/agent-wechat` **v2.3.0**（必须以此 tag 验证）  
 > **宿主：** 支持 Plugin Views、Plugin Web API、Command Alias、Plugin KV 及 `Context.send_message()` 的 AstrBot 版本  
 > **建议分支：** `feat/native-qr-login-cross-platform-alerts`
@@ -469,7 +469,7 @@ admin_token_file: /run/secrets/wechat-admin-token
 ## 12. 可直接交给开发 Agent 的执行提示
 
 ```text
-Implement the complete feature in neozhu/astrbot-plugin-wechat-native according to
+Implement the complete feature in soul-crystal/astrbot-plugin-wechat-native according to
 SPEC-wechat-native-connection-recovery-v2.3.0.md (Revision 2.0).
 
 Compatibility baseline: thisnick/agent-wechat tag v2.3.0.

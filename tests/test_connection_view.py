@@ -382,7 +382,7 @@ async def test_panel_token_attribution_and_name_resolution_with_cache(serve, tmp
                         provider_id="p1",
                         provider_model="m",
                         umo=g1_umo_base,
-                        plugin_id="neozhu/astrbot_plugin_wechat_native",
+                        plugin_id="soul-crystal/astrbot_plugin_wechat_native",
                         status="completed",
                         token_input_other=300,
                         token_input_cached=0,
