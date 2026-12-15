@@ -68,7 +68,10 @@ CONFIG_METADATA = {
     "enable_music_cards": {
         "type": "bool",
         "description": "启用微信音乐卡片发送",
-        "hint": "使用用户提供的歌曲页链接发送卡片，需要 Native v4.2.0 或更高版本。",
+        "hint": (
+            "可直接分享歌曲页链接。按歌名点歌需要配合支持 Music 组件的第三方音乐插件。"
+            "推荐 Native v4.7.1，最低 v4.2.0。"
+        ),
     },
     "enable_contact_cards": {
         "type": "bool",

@@ -221,6 +221,43 @@ async def test_incoming_quote_exposes_only_available_embedded_text(
 
 
 @pytest.mark.parametrize(
+    "state,text,expected",
+    [
+        ("unsupported", "机器人回复", "机器人回复"),
+        ("unsupported", None, "不支持此引用消息的内容"),
+        ("unsupported", "  ", "不支持此引用消息的内容"),
+        pytest.param("unsupported", "文" * 16385, "文" * 16384, id="bounded"),
+        ("recalled", "机器人回复", "引用消息已撤回"),
+    ],
+)
+async def test_nested_group_quote(serve, tmp_path, state, text, expected):
+    from astrbot.api.message_components import Reply
+
+    msg = message(
+        threadId="room@chatroom",
+        type=49,
+        appMessageType=57,
+        mentions={"state": "known", "self": True},
+        quote={
+            "serverId": "12345",
+            "type": 49,
+            "appMessageType": 57,
+            "state": state,
+            "embeddedText": text,
+        },
+    )
+    adapter, queue, _, _ = await make_adapter(serve, tmp_path, msg)
+    try:
+        await adapter.process_native_event(native_event(msg))
+        event = queue.get_nowait()
+        reply = next(c for c in event.get_messages() if isinstance(c, Reply))
+        assert reply.message_str == expected
+        assert reply.chain[0].text == expected
+    finally:
+        await adapter.terminate()
+
+
+@pytest.mark.parametrize(
     "thread,quote_type,state,summary_kind,expected",
     [
         (

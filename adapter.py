@@ -13,7 +13,7 @@ from pathlib import Path
 
 from astrbot.api import logger
 from astrbot.api.event import MessageChain
-from astrbot.api.message_components import Image, Plain, Record, Video
+from astrbot.api.message_components import Image, Music, Plain, Record, Video
 from astrbot.api.platform import (
     AstrBotMessage,
     Platform,
@@ -56,7 +56,7 @@ from .friend_requests import FriendRequests
 from .gif_compress import fit_sticker_gif
 from .history_tools import HistoryTools
 from .loop_guard import LoopGuard
-from .music_tools import MusicCards
+from .music_tools import MusicCards, music_component_card
 from .native_client import (
     GroupMembersUnavailable,
     MediaError,
@@ -1567,6 +1567,15 @@ class WeChatNativeAdapter(Platform):
                         parts.append(FavoriteNoteAttachment(*favorite_attachment))
                 if not parts:
                     return False
+                music_cards = {}
+                for index, part in enumerate(parts):
+                    # Reject the whole chain before any part is sent.
+                    if isinstance(part, Music):
+                        if not self.native_config.enable_music_cards:
+                            raise ValueError("未启用微信音乐卡片发送")
+                        music_cards[index] = music_component_card(
+                            part, native_version=self.client.native_version
+                        )
                 has_text = any(isinstance(part, str) for part in parts)
                 if (
                     source
@@ -1783,7 +1792,9 @@ class WeChatNativeAdapter(Platform):
                     # Resolve each media part with bounded memory before recording an intent.
                     # No later component is attempted after a failure or unknown outcome.
                     if not isinstance(part, str) and sticker is None:
-                        if isinstance(part, FavoriteNoteAttachment):
+                        if isinstance(part, Music):
+                            card = music_cards[index]
+                        elif isinstance(part, FavoriteNoteAttachment):
                             data, content_type = part.data, part.content_type
                         elif isinstance(part, Video):
                             data, content_type = await self.client.load_outgoing_video(part)
@@ -1841,6 +1852,8 @@ class WeChatNativeAdapter(Platform):
                                 before_send=check_current_source,
                                 record_chunks=record_voice_progress,
                             )
+                        elif isinstance(part, Music):
+                            receipt = await self.client.send_music_card(thread, card, key)
                         elif isinstance(part, FavoriteNoteAttachment):
                             receipt = await self.client.send_favorite_attachment(
                                 thread,

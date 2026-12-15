@@ -10,7 +10,7 @@ from datetime import UTC, datetime
 from urllib.parse import quote, unquote, urlsplit
 
 from astrbot.api.event import AstrMessageEvent, MessageChain
-from astrbot.api.message_components import At, AtAll, Image, Plain, Record, Reply, Video
+from astrbot.api.message_components import At, AtAll, Image, Music, Plain, Record, Reply, Video
 from astrbot.api.platform import AstrBotMessage, Group, MessageMember, MessageType
 
 from .config import DEFAULT_IMAGE_PROMPT, DEFAULT_PDF_PROMPT
@@ -326,6 +326,14 @@ def convert_message(
             quoted_text = "引用消息已撤回"
         elif state == "unsupported":
             quoted_text = "不支持此引用消息的内容"
+            embedded_text = quote.get("embeddedText")
+            if (
+                quote.get("type") == 49
+                and quote.get("appMessageType") == 57
+                and isinstance(embedded_text, str)
+                and embedded_text.strip()
+            ):
+                quoted_text = embedded_text[:16384]
         elif state == "embedded":
             card_text = (
                 private_contact_card_text(thread, quote.get("embeddedSummary"))
@@ -368,7 +376,7 @@ def convert_message(
 
 def serialize_chain(
     chain: MessageChain, *, group: bool
-) -> tuple[list[str | Image | Record | Video], dict | None, str | None]:
+) -> tuple[list[str | Image | Record | Video | Music], dict | None, str | None]:
     """Keep media between contiguous text runs; metadata belongs to the first text run."""
     parts, text, users, all_members = [], [], [], False
     reply_id = None
@@ -382,7 +390,7 @@ def serialize_chain(
     for component in chain.chain:
         if isinstance(component, Plain):
             text.append(component.text)
-        elif isinstance(component, (Image, Record, Video)):
+        elif isinstance(component, (Image, Record, Video, Music)):
             flush_text()
             parts.append(component)
         elif isinstance(component, At):
@@ -399,7 +407,7 @@ def serialize_chain(
                 raise ValueError("Native 引用回复需要且只能指定一条原消息")
             reply_id = target
         else:
-            raise ValueError("WeChat Native 仅支持发送文本、图片、语音、视频、引用和群 @")
+            raise ValueError("WeChat Native 仅支持发送文本、图片、语音、视频、音乐卡片、引用和群 @")
     flush_text()
     if (users or all_members) and not group:
         users, all_members = [], False

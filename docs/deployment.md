@@ -2,7 +2,7 @@
 
 [返回 README](../README.md) · [机器人配置](configuration.md) · [运维说明](operations.md)
 
-下文使用 Native `v4.1.0`。已有绑定和状态库的实例在 Native `v2.7.1` 至 `v2.8.0` 仍可接收事件；
+下文使用推荐版本 Native `v4.7.1`。已有绑定和状态库的实例在 Native `v2.7.1` 至 `v2.8.0` 仍可接收事件；
 首次绑定需要 Native `v2.9.0` 或更高版本。[Native v4.1.0 兼容性核查](agent-wechat-v4.1.0-compatibility.md)
 
 需要 Docker Compose 和 OpenSSL。已有部署请在**原 Compose 项目**中修改，保留项目名和数据卷。
@@ -87,7 +87,7 @@ services:
         max-file: "3"
 
   agent-wechat:
-    image: ghcr.io/thisnick/agent-wechat-native:v4.1.0
+    image: ghcr.io/thisnick/agent-wechat-native:v4.7.1
     container_name: agent-wechat
     restart: unless-stopped
     network_mode: host

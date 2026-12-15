@@ -24,6 +24,7 @@ WeChat Native 是 AstrBot 的个人微信适配器。它通过 agent-wechat-nati
 - **原生微信交互**。支持私聊和群聊、原生引用回复和拍一拍。可收发图片和语音、读取 PDF、发送原生视频，并在开启后读取和发送原生表情。[消息引用](docs/features.md#消息引用回复) · [视频发送](docs/features.md#微信原生视频发送) · [原生表情](docs/features.md#原生表情native-v240)
 - **聊天查询与管理**。查当前聊天的历史、群资料和成员。开启对应功能并授权后，可改群名、调整机器人群昵称、撤回自身消息或处理好友申请。[当前聊天工具](docs/features.md#当前聊天工具native-v151) · [好友管理](docs/features.md#微信好友管理native-v271)
 - **联系人与群管理**。使用 Native v4.1.0 或更新版本时，管理员可以在私聊用拼音找联系人和群、查看或编辑联系人标签。获授权的用户还可以管理当前群的备注、通讯录状态和公告，管理员可用 `/群邀请二维码` 获取当前群的邀请图片。[联系人标签与搜索](docs/features.md#联系人标签与拼音搜索native-v410) · [群搜索与设置](docs/features.md#群搜索与群设置native-v410)
+- **音乐卡片**。按歌名点歌、选歌并分享可播放的卡片，需要配合支持 AstrBot `Music` 组件的第三方音乐插件。已有歌曲页链接时，可直接用内置工具分享。[音乐卡片配置](docs/features.md#配合点歌插件发送音乐卡片)
 - **朋友圈**。Native v4.3.0 起，管理员可在私聊用自然语言发布和删除朋友圈，也可授权定时发布。Native v4.4.0 起，引用网页或公众号文章可发布原生卡片。[发布和删除朋友圈](docs/features.md#发布和删除朋友圈native-v430)
 - **微信收藏笔记**。Native v4.5.0 起，管理员可把摘要和一张引用图片或一个引用文件保存到机器人的微信收藏，随后在同一私聊按编号取回正文和原附件。[微信收藏笔记](docs/features.md#微信收藏笔记native-v450)
 - **回复范围和权限**。设置私聊与群聊白名单、独立会话和群聊触发模式。群聊默认使用真实 @ 触发模式，也可开启群红包暖场。[回复规则](docs/configuration.md#回复规则)
@@ -33,7 +34,7 @@ WeChat Native 是 AstrBot 的个人微信适配器。它通过 agent-wechat-nati
 
 ## 安装与配置
 
-使用 AstrBot `>=4.29.3,<5` 和 Python `3.12+`。先部署 agent-wechat-native 并登录微信，推荐使用 Native `v4.1.0`。[同机 Docker 部署](docs/deployment.md) · [Native v4.1.0 发布说明](https://github.com/thisnick/agent-wechat/releases/tag/v4.1.0)
+使用 AstrBot `>=4.29.3,<5` 和 Python `3.12+`。先部署 agent-wechat-native 并登录微信，推荐使用 Native `v4.7.1`。[同机 Docker 部署](docs/deployment.md) · [Native v4.7.1 发布说明](https://github.com/thisnick/agent-wechat/releases/tag/v4.7.1)
 
 1. 在 AstrBot 的 **插件管理 → 从链接安装** 中，输入插件仓库地址。[https://github.com/soul-crystal/astrbot-plugin-wechat-native](https://github.com/soul-crystal/astrbot-plugin-wechat-native)
 2. 打开 **机器人 → 新增机器人 → WeChat Native**，填写 Native 服务地址、账号 ID 和 Token。[连接参数](docs/configuration.md#连接信息)

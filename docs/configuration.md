@@ -2,7 +2,7 @@
 
 [返回 README](../README.md) · [同机 Docker 部署](deployment.md) · [功能使用指南](features.md)
 
-填写连接信息前，先启动 agent-wechat-native 并登录微信。全新环境推荐使用 Native `v4.1.0`。
+填写连接信息前，先启动 agent-wechat-native 并登录微信。全新环境推荐使用 Native `v4.7.1`。
 安装插件后，为机器人选择 AstrBot 配置文件，并在该配置中选择模型。
 
 使用[联系人标签与拼音搜索](features.md#联系人标签与拼音搜索native-v410)或[新增群搜索与设置](features.md#群搜索与群设置native-v410)，需要 Native `v4.1.0` 或更新版本。
@@ -85,7 +85,7 @@ AstrBot 的模型开关、全局白名单和插件权限仍需正确配置。
 | `admin_token_file` | `/run/secrets/wechat-admin-token` | 管理凭据文件，用于面板扫码登录、群管理、好友申请写操作、联系人标签写操作和创建收藏笔记 |
 | `enable_friend_requests` | `false` | 启用微信好友管理工具与好友申请通知，Native v2.7.1 起可用。Native v4.1.0 起也开启联系人标签工具，v4.2.0 起支持企微名片加好友及新增联系人资料字段 |
 | `enable_contact_cards` | `true` | 启用原生名片工具，需 Native v3.9.0 或更高版本。收到名片时保持静默 |
-| `enable_music_cards` | `false` | 启用音乐卡片发送工具，需要 Native v4.2.0 |
+| `enable_music_cards` | `false` | 启用歌曲页链接分享和 AstrBot `Music` 组件发送。按歌名点歌需要[配合第三方音乐插件](features.md#配合点歌插件发送音乐卡片)。推荐 Native v4.7.1，最低 v4.2.0 |
 | `contact_card_context_ttl_seconds` | `300` | 近期名片定位时限，范围 1–300 秒 |
 
 群昵称/群改名需要单独配置 `admin_token_file`，且 Native Token 具有目标账号的 `admin` scope。
