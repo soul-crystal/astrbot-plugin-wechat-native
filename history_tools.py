@@ -5,6 +5,7 @@ import uuid
 from collections import OrderedDict
 
 from .event import link_card_text, private_contact_card_text
+from .native_client import valid_message_page
 from .tool_support import ToolError, context, encode, error_result, identity, page_args, result
 
 
@@ -179,7 +180,7 @@ class HistoryTools:
             ctx.thread, limit=limit, cursor=native_cursor, query=query or ""
         )
         items = data.get("items")
-        if not isinstance(items, list) or len(items) > limit:
+        if not valid_message_page(items, limit):
             raise ToolError("not_available", "history_page_invalid")
         safe = []
         for item in items:

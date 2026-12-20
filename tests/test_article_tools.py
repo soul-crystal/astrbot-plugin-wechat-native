@@ -429,3 +429,60 @@ async def test_article_without_readable_body_returns_safe_feedback(serve, tmp_pa
         assert "markdown" not in output
     finally:
         await adapter.terminate()
+
+
+@pytest.mark.parametrize("markdown,copies", [("", 1), ("正文", 1), ("", 34)])
+async def test_article_media_summary(serve, tmp_path, markdown, copies):
+    adapter, event, _ = await tool_event(serve, tmp_path, enable_history_tools=True)
+    media = [
+        {"kind": "image", "sourceKind": "direct"},
+        {"kind": "video", "sourceKind": "player"},
+        {"kind": "audio", "sourceKind": "reference"},
+    ]
+
+    async def native(request):
+        if request.path.endswith("/article"):
+            rows = [dict(item, mediaId="secret", url=ARTICLE_URL) for item in media * copies]
+            return web.json_response(article_contents(markdown=markdown, media=rows))
+        return web.json_response(article_card())
+
+    adapter.client.api_url = await serve(native)
+    try:
+        plugin = object.__new__(module("main").WeChatNativePlugin)
+        encoded = await plugin.wechat_read_article(event, "article-1")
+        output = json.loads(encoded)
+        assert output["ok"] and output["markdown"] == markdown
+        assert output["media"] == (media * copies)[:100]
+        assert output["mediaCount"] == 3 * copies
+        assert output["truncated"] is (copies == 34)
+        assert "secret" not in encoded and ARTICLE_URL not in encoded
+    finally:
+        await adapter.terminate()
+
+
+@pytest.mark.parametrize("reason", ["timeout", "http_status", "authorization_invalid", "secret"])
+async def test_article_safe_failure_reason(serve, tmp_path, reason):
+    adapter, event, _ = await tool_event(serve, tmp_path, enable_history_tools=True)
+
+    async def native(request):
+        if request.path.endswith("/article"):
+            error = {
+                "code": "article_unavailable",
+                "reason": reason,
+                "upstreamStatus": 403,
+                "message": "secret",
+            }
+            return web.json_response({"error": error}, status=502)
+        return web.json_response(article_card())
+
+    adapter.client.api_url = await serve(native)
+    try:
+        plugin = object.__new__(module("main").WeChatNativePlugin)
+        encoded = await plugin.wechat_read_article(event, "article-1")
+        output = json.loads(encoded)
+        assert output["status"] == "article_unavailable"
+        assert "secret" not in encoded
+        assert output.get("reason") == (None if reason == "secret" else reason)
+        assert output.get("upstreamStatus") == (403 if reason == "http_status" else None)
+    finally:
+        await adapter.terminate()

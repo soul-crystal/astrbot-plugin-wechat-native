@@ -11,6 +11,7 @@ from datetime import datetime
 from astrbot.api import logger
 
 from .event import message_timestamp
+from .native_client import valid_message_page
 
 COMMAND = "谁最能聊"
 EMPTY_MESSAGE = "今天暂无可统计的聊天消息。"
@@ -99,7 +100,7 @@ async def collect_ranking(ctx):
             for _ in range(20):
                 page = await client.messages(ctx.thread, limit=50, cursor=cursor)
                 items = page.get("items")
-                if not isinstance(items, list) or len(items) > 50:
+                if not valid_message_page(items, 50):
                     raise ValueError("invalid_history_page")
                 coverage = page.get("coverage")
                 if isinstance(coverage, dict) and coverage.get("partial") is True:

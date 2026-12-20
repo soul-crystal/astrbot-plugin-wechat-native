@@ -24,7 +24,7 @@ from .friend_requests import (
     read_contact_for_labels,
 )
 from .moments import MOMENT_ACTIONS, recover_moment
-from .native_client import NativeAPIError
+from .native_client import NativeAPIError, valid_message_page
 from .tool_support import ToolError, context, encode, error_result, result, submit_or_recover_send
 
 FINAL = {
@@ -286,7 +286,7 @@ class WeChatActions:
             raise ToolError("invalid_request")
         if not message_id:
             page = await self.adapter.client.messages(ctx.thread, limit=20)
-            if not isinstance(page.get("items"), list) or len(page["items"]) > 20:
+            if not valid_message_page(page.get("items"), 20):
                 raise ToolError("not_available")
             candidates = []
             for item in page["items"]:

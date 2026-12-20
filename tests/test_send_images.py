@@ -10,11 +10,12 @@ import aiohttp
 import pytest
 from aiohttp import web
 from astrbot.api.event import MessageChain
-from astrbot.api.message_components import At, Image, Plain, Reply
+from astrbot.api.message_components import At, Image, Plain, Reply, Video
 from conftest import module
 from test_adapter import message
 from test_gif_sticker import oversized_gif
 from test_native_client import VALID_GIF, VALID_JPEG, member_lookup
+from test_send_video import MP4
 
 
 async def image_adapter(
@@ -30,14 +31,23 @@ async def image_adapter(
             return web.json_response(msg)
         if "/members/" in req.path:
             return web.json_response(member_lookup(req.path.rsplit("/", 1)[-1]))
+        if req.path.endswith("/capabilities"):
+            return web.json_response(
+                {
+                    "mediaKinds": ["video"],
+                    "mediaSendMaxBytes": {"video": 1024},
+                    "mediaUploadMaxBytes": 1024,
+                }
+            )
         if req.path.endswith("/uploads"):
             form = await req.multipart()
             file = await form.next()
             assert file.name == "file"
-            assert file.filename == "image.jpg"
-            assert file.headers["Content-Type"] == "image/jpeg"
+            video = file.filename == "video.mp4"
+            assert video or file.filename == "image.jpg"
+            assert file.headers["Content-Type"] == ("video/mp4" if video else "image/jpeg")
             data = bytes(await file.read())
-            assert data == VALID_JPEG
+            assert data == (MP4 if video else VALID_JPEG)
             assert await form.next() is None
             uploads.append(data)
             if outcome in {"upload400", "upload503"}:
@@ -51,7 +61,7 @@ async def image_adapter(
                 {
                     "id": f"source-{len(uploads)}",
                     "name": file.filename,
-                    "mediaType": "image/jpeg",
+                    "mediaType": file.headers["Content-Type"],
                     "byteLength": len(data),
                     "sha256": hashlib.sha256(data).hexdigest(),
                 },
@@ -62,6 +72,36 @@ async def image_adapter(
             key = req.headers["Idempotency-Key"]
             assert key not in [entry[0] for entry in posts]
             posts.append((key, payload))
+            if payload.get("kind") == "media_batch":
+                items = [
+                    dict(
+                        item,
+                        index=i,
+                        state="accepted",
+                        messageId=f"mid{i}",
+                        serverMessageId=str(900 + i),
+                    )
+                    for i, item in enumerate(payload["items"])
+                ]
+                if outcome == "mismatch":
+                    items[0]["sourceId"] = "other"
+                if outcome == "partial":
+                    items[-1].update(state="failed", messageId=None, serverMessageId=None)
+                job = {
+                    "id": "batch",
+                    "kind": "send_batch",
+                    "accountId": "a",
+                    "threadId": thread,
+                    "state": "partial" if outcome == "partial" else "accepted",
+                    "result": {
+                        "items": items,
+                        "messageIds": [i["messageId"] for i in items if i["messageId"]],
+                    },
+                }
+                jobs["batch"] = job
+                if outcome in ("lost", "http503"):
+                    return web.json_response({}, status=503)
+                return web.json_response(dict(job, state="queued", result=None), status=202)
             if payload.get("kind") == "image":
                 expected = {"threadId", "kind", "sourceId"}
                 if original:
@@ -113,6 +153,8 @@ async def image_adapter(
             assert req.query["key"] == posts[-1][0]
             if outcome in {"lost", "http408"}:
                 return web.json_response({}, status=404)
+            if "batch" in jobs:
+                return web.json_response(jobs["batch"])
             return web.json_response(jobs[f"job-{len(uploads)}"])
         if "/jobs/" in req.path:
             job = dict(jobs[req.path.rsplit("/", 1)[-1]])
@@ -657,7 +699,8 @@ async def test_pending_job_id_survives_shutdown_and_restart(serve, tmp_path):
         state.close()
 
 
-async def test_recall_during_upload_prevents_send(serve, tmp_path, monkeypatch):
+@pytest.mark.parametrize("size", [1, 3])
+async def test_recall_during_upload_prevents_send(serve, tmp_path, monkeypatch, size):
     adapter, event, _, uploads, posts, _ = await image_adapter(serve, tmp_path)
     request = adapter.client._request
 
@@ -668,9 +711,10 @@ async def test_recall_during_upload_prevents_send(serve, tmp_path, monkeypatch):
         return result
 
     monkeypatch.setattr(adapter.client, "_request", recall_after_upload)
+    adapter.client.native_version = (4, 8, 0)
     try:
         with pytest.raises(ValueError):
-            await event.send(MessageChain([Image.fromBytes(VALID_JPEG)]))
+            await event.send(MessageChain([Image.fromBytes(VALID_JPEG) for _ in range(size)]))
         assert len(uploads) == 1 and not posts
         assert adapter.state.message_status("m1") == "recalled"
     finally:
@@ -777,3 +821,86 @@ async def test_oversized_local_file_rejected(tmp_path):
         stream.truncate(10 * 1024 * 1024 + 1)
     with pytest.raises(ValueError, match="大小限制"):
         await module("native_client").load_outgoing_image(Image.fromFileSystem(path))
+
+
+@pytest.mark.parametrize(
+    "size,outcome", [(2, "accepted"), (3, "accepted"), (3, "partial"), (3, "mismatch")]
+)
+async def test_native_album_receipt(serve, tmp_path, size, outcome):
+    adapter, event, _, uploads, posts, _ = await image_adapter(
+        serve, tmp_path, outcome=outcome, original=True
+    )
+    adapter.client.native_version = (4, 8, 0)
+    try:
+        chain = MessageChain([Image.fromBytes(VALID_JPEG) for _ in range(size)])
+        if outcome == "accepted":
+            await event.send(chain)
+        else:
+            with pytest.raises(module("native_client").SendError):
+                await event.send(chain)
+            with pytest.raises(RuntimeError):
+                await event.send(chain)
+        assert len(uploads) == size and len(posts) == 1
+        key, payload = posts[0]
+        assert payload == {
+            "kind": "media_batch",
+            "threadId": "peer",
+            "asSet": size >= 3,
+            "items": [
+                {"kind": "image", "sourceId": f"source-{i + 1}", "imageQuality": "original"}
+                for i in range(size)
+            ],
+        }
+        row = adapter.state.send_record(key)
+        assert row["send_id"] == "batch"
+        assert row["state"] == ("needs_review" if outcome == "mismatch" else outcome)
+    finally:
+        await adapter.terminate()
+
+
+async def test_mixed_album_and_text_order(serve, tmp_path):
+    adapter, event, _, uploads, posts, _ = await image_adapter(serve, tmp_path)
+    adapter.client.native_version = (4, 9, 0)
+    path = tmp_path / "video.mp4"
+    path.write_bytes(MP4)
+    try:
+        image = Image.fromBytes(VALID_JPEG)
+        await event.send(
+            MessageChain([image, Video.fromFileSystem(path), image, Plain("end"), image])
+        )
+        assert uploads == [VALID_JPEG, MP4, VALID_JPEG, VALID_JPEG]
+        assert [p.get("kind", "text") for _, p in posts] == ["media_batch", "text", "image"]
+        assert [i["kind"] for i in posts[0][1]["items"]] == ["image", "video", "image"]
+    finally:
+        await adapter.terminate()
+
+
+async def test_pre_album_version_sends_separately(serve, tmp_path):
+    adapter, event, _, _, posts, _ = await image_adapter(serve, tmp_path)
+    adapter.client.native_version = (4, 7, 1)
+    try:
+        await event.send(MessageChain([Image.fromBytes(VALID_JPEG) for _ in range(3)]))
+        assert [p["kind"] for _, p in posts] == ["image"] * 3
+    finally:
+        await adapter.terminate()
+
+
+@pytest.mark.parametrize("outcome", ["http503", "lost"])
+async def test_album_recovers_only_by_original_key(serve, tmp_path, outcome):
+    adapter, event, requests, uploads, posts, _ = await image_adapter(
+        serve, tmp_path, outcome=outcome
+    )
+    adapter.client.native_version = (4, 8, 0)
+    try:
+        chain = MessageChain([Image.fromBytes(VALID_JPEG) for _ in range(3)])
+        if outcome == "lost":
+            with pytest.raises(module("native_client").SendError):
+                await event.send(chain)
+            assert adapter.state.message_status("m1") == "needs_review"
+        else:
+            await event.send(chain)
+            assert adapter.state.message_status("m1") == "replied"
+        assert len(uploads) == 3 and len(posts) == 1
+        assert requests[-1] == ("GET", "/v1/accounts/a/sends/by-idempotency-key")
+    finally:
+        await adapter.terminate()

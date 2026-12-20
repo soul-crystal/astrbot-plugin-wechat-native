@@ -9,7 +9,7 @@ from astrbot.api.platform import Platform
 from astrbot.core.agent.tool import ToolSet
 
 from .event import WeChatNativeEvent, session_id, session_target
-from .native_client import NativeAPIError, SendError
+from .native_client import NativeAPIError, SendError, valid_message_page
 
 try:
     from astrbot.core.platform.agent_wakeup_event import AgentWakeupEvent
@@ -82,9 +82,10 @@ class ToolError(Exception):
         self.reason = reason
 
 
-def hide_tools(req, names):
-    """Filter this request without mutating AstrBot's shared tools."""
-    tools = [tool for tool in req.func_tool.tools if tool.name not in names]
+def hide_tools(req, items):
+    """Remove only these tool objects without mutating AstrBot's shared tools."""
+    removed = {id(tool) for tool in items}
+    tools = [tool for tool in req.func_tool.tools if id(tool) not in removed]
     req.func_tool = ToolSet(tools) if tools else None
 
 
@@ -388,7 +389,7 @@ def context(
     if adapter.loop_guard.blocked(thread):
         raise ToolError("not_available", "loop_cooldown")
     is_group = thread.endswith("@chatroom")
-    if (friends or account_admin) and is_group:
+    if (friends or account_admin) and (is_group or thread.endswith("@im.chatroom")):
         raise ToolError("permission_denied")
     if group and not is_group:
         raise ToolError("not_in_group_chat")
@@ -460,7 +461,7 @@ async def find_quoted_message(ctx, reference, *, limit, accept=None, max_id_leng
     message_id = ctx.adapter.state.find_message_id(ctx.thread, server_id)
     if message_id is None:
         items = (await client.messages(ctx.thread, limit=limit)).get("items")
-        if not isinstance(items, list) or len(items) > limit:
+        if not valid_message_page(items, limit):
             return None
         candidates = [item.get("id") for item in items if matches(item)]
         if len(candidates) != 1:

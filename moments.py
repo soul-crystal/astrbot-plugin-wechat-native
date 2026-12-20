@@ -16,6 +16,7 @@ from .tool_support import (
     encode,
     find_quoted_message,
     is_native_event,
+    is_tool_error,
     result,
     scheduled_moment_context,
 )
@@ -354,10 +355,12 @@ async def _publish_scheduled_moment(event, text, include_quote):
                 event.set_extra("wechat_native_scheduled_moment_key", key)
             status, operation_id, moment_id = await _post_receipt(adapter, row, *receipt)
         return _post_result(status, operation_id, moment_id)
-    except ToolError as error:
-        return encode(result(PUBLISH_MOMENT_TOOL, error.status))
     except NativeAPIError:
         return encode(result(PUBLISH_MOMENT_TOOL, "not_available"))
+    except Exception as error:
+        if not is_tool_error(error):
+            raise
+        return encode(result(PUBLISH_MOMENT_TOOL, error.status))
 
 
 async def _run_chat_moment(event, action, argument, *, include_quote=False):
@@ -418,11 +421,13 @@ async def _run_chat_moment(event, action, argument, *, include_quote=False):
             if status == "success":
                 return encode(result(tool, status, momentId=argument))
             return encode(result(tool, status))
-    except ToolError as error:
+    except NativeAPIError:
+        return encode(result(tool, "not_available"))
+    except Exception as error:
+        if not is_tool_error(error):
+            raise
         if error.reason == "moment_quote":
             return encode(result(tool, error.status, message=SOURCE_UNAVAILABLE))
         if error.reason == "moment_card":
             return encode(result(tool, error.status, message=CARD_UNAVAILABLE))
         return encode(result(tool, error.status))
-    except NativeAPIError:
-        return encode(result(tool, "not_available"))

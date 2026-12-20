@@ -1,0 +1,330 @@
+<!doctype html>
+<!-- A 版群聊管理交互样稿。所有变更仅在内存中模拟。 -->
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>群聊管理 · WeChat Native 交互样稿</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f5f7fb;color:#17243d;font:14px/1.55 "Segoe UI","Microsoft YaHei UI",sans-serif;--line:#e4eaf2;--blue:#225fda;--light:#eff5ff;--muted:#64748b;--bg:white;--sub:#f7f9fc}
+main{width:min(1160px,94%);margin:28px auto 98px}
+button,select,input{font:inherit;color:inherit;border:none;background:none;padding:0}
+button,select{cursor:pointer}
+button:hover{color:var(--blue)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #5494f8}
+svg{width:17px;height:17px;flex:none;vertical-align:middle}
+h1,h2,h3,p{margin:0}h1{font-size:20px}h2{font-size:21px}h3{font-size:16px}
+small,.sub{color:var(--muted);font-size:13px;font-weight:400}
+.row,header,nav,button,h3,footer,label{display:flex;align-items:center;gap:9px}
+.push{margin-left:auto}
+.logo,.avatar{display:grid;place-items:center;border-radius:11px;background:#2563eb;color:white;flex:none;width:39px;height:39px}
+.logo svg,.avatar svg{width:23px;height:23px}
+header select,.refresh,label{border:1px solid var(--line);background:var(--bg);padding:8px 12px;border-radius:9px;font-size:13px}
+nav{gap:32px;border-bottom:1px solid var(--line);margin:14px 0 20px;color:var(--muted)}
+nav button{padding:12px 1px;border-bottom:3px solid transparent;font-size:15px}
+.active{color:var(--blue);border-color:currentColor;font-weight:600}
+.tag{font-size:12px;display:inline-flex;align-items:center;gap:6px;padding:3px 8px;border-radius:6px;background:var(--light);color:var(--blue);white-space:nowrap;font-weight:500}
+.green{color:#08785e;background:#e3f8ef}.gray{background:var(--sub);color:var(--muted)}
+.dot{width:7px;height:7px;display:inline-block;border-radius:100%;background:#13b88b;flex:none}.off{background:#a6b3c7}
+.box,dialog{border-radius:16px;background:var(--bg);border:1px solid var(--line);overflow:hidden;box-shadow:0 3px 12px #1d365405}
+.split{display:grid;grid-template-columns:31% 1fr;gap:20px;align-items:start}
+aside{padding:18px 11px 12px}
+.tools{display:flex;align-items:center;gap:14px;padding:0 8px 14px;flex-wrap:wrap}
+.split .tools label{width:100%}
+label{background:var(--sub);color:var(--muted);gap:8px}
+input{width:100%;min-width:0;color:inherit}
+.item{width:100%;text-align:left;gap:12px;padding:11px;border-radius:10px}
+.item:hover,.tile:hover,.line:hover{background:var(--sub)}
+.item.selected{background:var(--light);color:var(--blue)}
+.item small,.tile small,.person small{display:block;margin-top:2px;font-size:12px}
+.item .dot{margin-right:6px}
+.legend{border-top:1px solid var(--line);margin:10px 8px 0;padding-top:13px;font-size:12px;color:var(--muted)}
+.legend .off{margin-left:10px}
+article{min-width:0}
+.hero{position:relative;isolation:isolate;background:linear-gradient(110deg,#ecf4ff,#c1ddff);padding:26px;min-height:124px;color:#152d54;gap:16px}
+.hero>svg{position:absolute;right:0;top:0;width:55%;height:100%;z-index:-1;mask-image:linear-gradient(90deg,transparent,#000 55%)}
+.hero .avatar{width:64px;height:64px;border-radius:17px;border:3px solid white;box-shadow:0 3px 9px #214a8520}
+.hero .avatar svg{width:36px;height:36px}
+code{font:13px Consolas,monospace;color:#425c7e}
+.copy{padding:4px;color:#456584}
+section{padding:21px 25px}
+section+section{border-top:1px solid var(--line)}
+.facts{display:grid;grid-template-columns:repeat(3,1fr);margin-bottom:20px}
+.facts div+div{border-left:1px solid var(--line);padding-left:22px}
+.facts small{display:block;margin-bottom:5px}
+.notice{background:var(--sub);padding:14px 16px;border-radius:10px;display:flex;gap:13px;align-items:baseline}
+.notice b{white-space:nowrap}.notice p{color:var(--muted);line-height:1.8}
+h3 svg,.link,.notice svg{color:var(--blue)}
+.link{font-size:13px;font-weight:500}
+.people{display:grid;grid-template-columns:repeat(4,1fr);gap:18px 8px;margin-top:18px}
+.person{min-width:0;font-size:13px}
+.face{width:36px;height:36px;border-radius:50%;flex:none}
+.rule{margin-top:16px;padding:19px 25px}
+.rule p{margin-top:10px}
+.rule small{display:block;margin-top:5px}
+footer,#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#17243d;color:white;box-shadow:0 6px 22px #1626472b;padding:5px 8px;border-radius:30px;white-space:nowrap;font-size:13px;z-index:5}
+footer button{padding:8px;border-radius:50%}footer button:hover{background:#31405b;color:white}
+#toast{bottom:80px;padding:9px 20px}
+.empty{padding:40px;text-align:center;color:var(--muted);grid-column:1/-1}
+.back{display:none;margin:0 0 12px;color:var(--blue)}.solo{max-width:840px;margin:auto}.solo .back{display:flex}
+dialog{color:inherit;width:min(500px,94%);padding:22px;max-height:83vh;overflow:auto}
+dialog::backdrop{background:#10204455;backdrop-filter:blur(3px)}
+dialog label{margin:16px 0}dialog .person{padding:10px 0;border-bottom:1px solid var(--line)}
+[hidden]{display:none!important}
+@media(max-width:900px){.people{grid-template-columns:repeat(3,1fr)}.cards{grid-template-columns:repeat(2,1fr)}.split{grid-template-columns:33% 1fr;gap:12px}.hero{padding:18px}section,.rule{padding:17px}.item{padding:10px 6px;gap:7px}}
+@media(max-width:720px){
+main{margin-top:15px}header{flex-wrap:wrap}h1{font-size:17px}header select{order:4;margin-left:0!important}header .green{order:5}header .refresh{order:6;margin-left:auto}nav{justify-content:space-around;gap:0;margin:6px 0 14px}
+.split{display:block}.split article,.split.open aside{display:none}.split.open article,.back{display:flex}.split.open article{flex-direction:column}
+.cards{grid-template-columns:1fr}.people{grid-template-columns:repeat(2,1fr)}.hero{gap:10px}.hero .avatar{width:48px;height:48px}.hero>svg{opacity:.4}.facts div+div{padding-left:10px}.notice{display:block}.notice p{margin-top:6px}
+.line{grid-template-columns:1fr auto 14px;padding:12px}.line>:nth-child(2),.line>:nth-child(3){display:none}
+.wide label{width:100%}.rule h3{flex-wrap:wrap}h2{font-size:18px}code{font-size:12px}
+}
+
+main{margin-bottom:32px}.hero{min-height:112px;padding:22px 26px}.hero h2,.item strong,.field span,.person div,dialog{overflow-wrap:anywhere}
+.hero h2,.item strong{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hero>div,.item>span{min-width:0}
+.hero .mini{background:#ffffffdf;border-color:#ffffffbb;color:#214479}
+.mini,.primary,.danger{border:1px solid var(--line);font-size:13px;padding:7px 12px;border-radius:8px;justify-content:center;flex:none}
+.primary,.primary:hover{background:var(--blue);color:white}.primary:hover{filter:brightness(.94)}
+.danger,.danger:hover{color:white;background:#c43939}.red,.red:hover{color:#bc3535}
+.tabs{display:flex;gap:30px;border-bottom:1px solid var(--line);padding:0 25px}
+.tabs button{padding:14px 0 11px;border-bottom:3px solid transparent;color:var(--muted)}
+.tabs .active{color:var(--blue);border-color:currentColor}
+.field{display:grid;grid-template-columns:112px 1fr auto;align-items:center;gap:8px;padding:12px 0}
+.field+.field,.member+.member{border-top:1px solid var(--line)}
+.field>small{font-size:14px}.field .tag{justify-self:start}
+.edit-icon{width:34px;height:34px;margin:-6px 0;justify-content:center;border-radius:8px}
+.edit-icon:hover,.edit-icon:focus-visible{background:var(--light)}
+.edit-icon.red:is(:hover,:focus-visible){background:#fee2e2}
+.pane{padding:8px 25px 20px}.notice{display:block;margin-top:9px}.notice p{white-space:pre-wrap;overflow-wrap:anywhere;margin-top:8px}
+.actions{justify-content:flex-end;margin-top:18px}.member{padding:10px 0}
+.member button{font-size:13px}.roster{max-height:354px;overflow-y:auto;margin-top:11px;padding-right:5px}
+.pane>.row:first-child{margin:10px 0;flex-wrap:wrap}.pane label{flex:1;min-width:140px}
+dialog p{margin:12px 0;white-space:pre-wrap;max-height:32vh;overflow:auto}
+textarea,#value{display:block;resize:vertical;font:inherit;padding:10px;border:1px solid #cbd5e1;border-radius:8px;margin:16px 0 8px;width:100%}
+.switch{width:40px;padding:3px;background:#c0cada;border-radius:18px}
+.switch:before{content:'';width:18px;height:18px;background:white;border-radius:50%}
+.switch[aria-checked=true]{background:var(--blue);justify-content:end}
+#toast{z-index:6;top:auto;bottom:24px;right:auto;margin:0;border:0;max-width:94%;white-space:normal;pointer-events:none}
+@media(max-width:720px){
+.hero{flex-wrap:wrap;padding:16px;gap:9px}.hero>div{max-width:calc(100% - 60px)}.hero .push{margin-left:0}
+.tabs{padding:0 16px;justify-content:space-between;gap:6px}.pane{padding:6px 15px 15px}.field{grid-template-columns:80px 1fr auto}
+.pane label{flex-basis:100%}.member{gap:6px}.member .face{width:30px;height:30px}.member small{font-size:11px}
+}
+</style>
+<main>
+<header><span class="logo" data-icon="chat"></span><h1>WeChat Native 面板</h1><span class="tag">模拟数据</span>
+<select id="bot" class="push" aria-label="机器人"><option>微信助手 · wechat_01</option><option>生活助手 · wechat_02</option><option>测试助手 · wechat_03</option></select>
+<span class="tag green"><i class="dot"></i>微信在线</span><button class="refresh" onclick="refresh()"><span data-icon="sync"></span>刷新</button></header>
+<nav><button onclick="info(0)">数据概览</button><button onclick="info(1)">账号管理</button><button class="active" onclick="reset()">群聊管理</button></nav>
+<div id="view"></div>
+</main>
+<dialog id="popup"></dialog>
+
+<div id="toast" popover="manual" role="status"></div>
+<script>
+const paths={
+qr:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h4v4h-3m-4-2v2m7-7v1',
+edit:'M4 16 16 4l4 4L8 20l-5 1zM13 7l4 4',
+trash:'M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7',
+plus:'M12 4v16M4 12h16',
+chat:'M4 17a9 9 0 1 1 4 3l-5 1z M8 12h1m5 0h1',
+sync:'M21 12a9 9 0 1 1-3-7l3 3m0-6v6h-6',
+search:'M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0m-2 5 6 6',
+left:'M15 5l-7 7 7 7',right:'M9 5l7 7-7 7',close:'M5 5l14 14M5 19 19 5',
+copy:'M8 8h12v13H8zM4 16H3V3h12v1',
+users:'M15 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0M3 21a8 7 0 0 1 16 0M18 5q5 3 0 6m1 4q3 1 3 5',
+bot:'M4 7h16v13H4zM12 7V3h-2M8 12v2m8-2v2M2 12v3m20-3v3M10 17h4',
+notice:'M3 9h5l12-5v16L8 15H3zM6 15l2 6h3l-2-5',
+star:'M12 2Q13 11 22 12Q13 13 12 22Q11 13 2 12Q11 11 12 2Z M19 2v4m-2-2h4',
+code:'M7 6l-6 6 6 6M17 6l6 6-6 6M14 3l-4 18',
+mount:'M1 20 9 5l6 10 3-5 5 10zM6 11l3 1 3-2',
+book:'M12 6Q6 3 2 5v14q4-2 10 1 6-3 10-1V5q-4-2-10 1v14',
+cup:'M3 8h14v7a6 6 0 0 1-6 6H9a6 6 0 0 1-6-6zM17 9q10 1 0 6M7 2v2m5-2v2',
+camera:'M2 7h5l2-3h6l2 3h5v13H2zM16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0',
+music:'M9 17V5l12-2v13M9 17a3 3 0 1 1-6 0 3 3 0 1 1 6 0M21 16a3 3 0 1 1-6 0 3 3 0 1 1 6 0'}
+const $=id=>document.getElementById(id)
+const icon=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[k]}"/></svg>`
+document.querySelectorAll('[data-icon]').forEach(el=>el.innerHTML=icon(el.dataset.icon))
+const groups=[
+['AstrBot 交流群','star','#3364dc',128,'管理员','每周三晚八点交流插件开发经验。提问时请附上版本号和复现步骤，记得隐去密钥和个人信息。'],
+['开源开发者社区','code','#5253a9',86,'普通成员','周五晚一起讨论新版接口，欢迎带上你的项目。'],
+['周末徒步小队','mount','#21947f',24,'普通成员','周日早上八点半，东门集合。请带好饮用水。'],
+['设计与灵感','camera','#bd6779',56,'群主','本周主题是城市的颜色，欢迎分享原创作品。'],
+['深夜读书会','book','#b17c49',39,'普通成员','本月共读《山茶文具店》，月底线上分享。'],
+['咖啡研究所','cup','#986450',18,'身份未知','暂无资料'],
+['独立音乐分享','music','#7d61bf',72,'普通成员','周五更新本周歌单。'],
+['城市漫游计划','camera','#417fa6',32,'普通成员','本周路线从老街到江边。'],
+['周末徒步小队','mount','#409d65',16,'群主','夏季路线讨论中。'],
+['小程序测试群','code','#475483',12,'管理员','仅供测试，请勿发送个人资料。']]
+const names=['林远','苏小满','周行','许知夏','阿诚','陆一','陶然','沈青','陈晨','方可','夏木','小乔']
+const landscape=`<svg viewBox="0 0 440 130" preserveAspectRatio="none" aria-hidden="true">
+<circle cx="288" cy="53" r="29" fill="#fff9de"/>
+<path fill="#abcdf7" d="M0 85L90 60 115 62 183 28 240 67 260 62 316 87 400 26 440 52V130H0"/>
+<path fill="#82b4ee" d="M0 111L110 66 164 92 216 69 254 82 311 69 335 71 395 41 440 55V130H0"/>
+<path fill="#d8efff" d="M0 91H440V130H0"/>
+<path fill="#588fe1" d="M0 58L104 73 146 92 230 104H0M440 46L381 69 354 85 288 100H440"/>
+<path fill="#3264bd" d="M440 70Q382 95 346 100L286 115 247 130H440"/>
+<path stroke="white" stroke-width="2" opacity=".7" d="M250 96h32m-68 15h61m-78 8h39"/>
+<path stroke="#5689ca" fill="none" stroke-width="1.6" d="M212 26q6-2 10 4 4-7 10-7m-34 15q5-1 8 3 3-5 8-5"/>
+</svg>`
+function face(i){
+const bg=['#bad9fa','#f9cdac','#bfe5dc','#ead2f7','#c7cff9','#fae4ae'][i%6]
+const hair=['#324256','#813e32','#433430','#514058'][i%4]
+return `<svg class="face" viewBox="0 0 40 40"><rect width="40" height="40" fill="${bg}"/>
+<path fill="${hair}" d="M8 22Q5 5 20 5Q34 5 32 22V${i%2?34:23}H8Z"/>
+<circle cx="20" cy="43" r="15" fill="${['#4463c7','#fff6ed','#16776a','#bb5c72'][i%4]}"/>
+<rect x="16" y="23" width="8" height="9" rx="4" fill="#efb18d"/>
+<ellipse cx="20" cy="19" rx="10" ry="10" fill="#ffcfaa"/>
+<path fill="${hair}" d="${i%2?'M9 20Q7 5 20 6T31 19L22 12Q18 17 9 20':'M9 18Q7 6 20 6T31 18L27 13L24 16L23 13L11 16Z'}"/>
+<path d="M16 19v1m8-1v1m-6 4q2 2 4 0" fill="none" stroke="#55332e" stroke-width="1.5" stroke-linecap="round"/></svg>`
+}
+let bot=0,selected=0,opened=false,query='',tab=0,timer
+const states=new Map()
+const id=i=>(4138625012+i*20721)+'@chatroom'
+const allowed=i=>bot===1||bot===0&&![2,5].includes(i)
+const rule=i=>bot===2?'群回复已关闭':!allowed(i)?'白名单外':bot===1?'概率回复':'仅 @ 回复'
+const avatar=i=>`<span class="avatar" style="background:linear-gradient(135deg,${groups[i][2]}cf,${groups[i][2]})">${icon(groups[i][1])}</span>`
+const badge=i=>`<span class="tag ${allowed(i)?'green':'gray'}"><i class="dot ${allowed(i)?'':'off'}"></i>${rule(i)}</span>`
+const esc=v=>v.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
+function notify(msg){
+ const toast=$('toast')
+ clearTimeout(timer)
+ toast.textContent=msg
+ toast.showPopover()
+ timer=setTimeout(()=>toast.hidePopover(),2100)
+}
+async function copy(value){try{await navigator.clipboard.writeText(value);notify('已复制 '+value)}catch{prompt('请手动复制',value)}}
+function state(i=selected){
+ const key=bot+'-'+i
+ if(!states.has(key)){
+  const [name,,,count,role,notice]=groups[i]
+  const nick=$('bot').selectedOptions[0].text.split(' ')[0]
+  const self=role==='群主'?0:role==='管理员'?1:4
+  const members=names.map((_,n)=>{
+   const index=(n+i)%names.length
+   return {name:names[index],uid:'wxid_demo_'+index,index,role:n===0?'群主':n===1?'管理员':'普通成员'}
+  })
+  members[self]={name:nick,uid:'wxid_bot_'+bot,index:14+bot,role,me:true}
+  states.set(key,{name,count,role,notice,nick,remark:'',saved:i===0,pin:false,members})
+ }
+ return states.get(key)
+}
+const manage=()=>['群主','管理员'].includes(state().role)
+const editLabels={name:'群名称',nick:'我的群昵称',remark:'群备注',notice:'群公告'}
+const editLink=k=>`<button class="link edit-icon" title="编辑${editLabels[k]}" aria-label="编辑${editLabels[k]}" onclick="edit('${k}')">${icon('edit')}</button>`
+const field=(label,value,action='')=>`<div class="field"><small>${label}</small><span>${value}</span>${action}</div>`
+const roleTag=role=>`<span class="tag ${role==='普通成员'||role==='身份未知'?'gray':''}">${role}</span>`
+function profile(){
+ const s=state()
+ return field('群名称',esc(s.name),manage()?editLink('name'):'')+
+ field('群主',esc(s.members[0].name))+field('我的身份',roleTag(s.role))+
+ field('我的群昵称',esc(s.nick),editLink('nick'))+field('群备注',esc(s.remark)||'<small>未设置</small>',editLink('remark'))+
+ `<div class="notice"><div class="row"><b>${icon('notice')} 群公告</b><div class="push"></div>${manage()?editLink('notice')+(s.notice?`<button class="link edit-icon red" title="清空群公告" aria-label="清空群公告" onclick="clearNotice()">${icon('trash')}</button>`:''):''}</div><p>${esc(s.notice)||'暂无群公告'}</p></div>`
+}
+function roster(q=''){
+ return state().members.map((m,n)=>(m.name+m.uid+m.role).includes(q.trim())?`<div class="row member person">${face(m.index)}<div>${esc(m.name)}${m.me?'（我）':''}<small>${m.uid}</small></div><span class="push"></span>${roleTag(m.role)}<button class="link" onclick="member(${n})">查看</button>${manage()&&!m.me&&m.role==='普通成员'?`<button class="red" onclick="removeMember(${n})">移除</button>`:''}</div>`:'').join('')||'<p class="empty">没有匹配的成员</p>'
+}
+function members(){
+ return `<div class="row"><label>${icon('search')}<input type="search" placeholder="搜索成员昵称或 ID" oninput="$('roster').innerHTML=roster(this.value)"></label><button class="mini" onclick="notify('已模拟同步群成员')">${icon('sync')}同步成员</button>${manage()?`<button class="primary" onclick="invite()">${icon('plus')}添加成员</button>`:''}</div><small>仅展示部分模拟成员</small><div id="roster" class="roster">${roster()}</div>`
+}
+function settings(){
+ return `<h3 style="margin:12px 0">个人设置</h3>`+[['saved','保存到通讯录'],['pin','置顶聊天']].map(([k,label])=>field(label,'',`<button aria-label="${label}" role="switch" aria-checked="${state()[k]}" class="switch" onclick="state().${k}=!state().${k};renderGroups();notify('已更新模拟设置')"></button>`)).join('')+
+ `<small>仅影响当前微信账号，不改变机器人回复规则。</small><h3 style="margin-top:24px">群资料</h3>`+field('群邀请二维码','',`<button class="link" onclick="qr()">查看 ${icon('right')}</button>`)+field('同步群资料','',`<button class="link" onclick="notify('已模拟同步群资料')">${icon('sync')}立即同步</button>`)
+}
+function detail(){
+ const i=selected,s=state()
+ const explanation=bot===2?'当前机器人已关闭所有群回复。':!allowed(i)?'此群不在机器人白名单内，机器人不会在此群回复。':bot===1?'未限制群白名单。真实 @ 可唤醒，其他消息按会话唤醒词和主动回复设置处理。':'此群已加入白名单。需要在微信中真正 @ 机器人，手动输入昵称不会触发回复。'
+ return `<button class="back" onclick="opened=false;render()">${icon('left')}返回群列表</button>
+ <div class="box">
+ <div class="hero row">${landscape}${avatar(i)}<div><h2>${esc(s.name)}</h2><div class="row"><code>${id(i)}</code><button title="复制群 ID" aria-label="复制群 ID" class="copy" onclick="copy('${id(i)}')">${icon('copy')}</button></div></div>
+ <button class="mini push" title="群二维码" aria-label="群二维码" onclick="qr()">${icon('qr')}</button><button class="mini" title="同步群资料" onclick="notify('已模拟同步群资料')">${icon('sync')}</button></div>
+ <div class="tabs">${['群资料','群成员 '+s.count,'群设置'].map((label,n)=>`<button class="${tab===n?'active':''}" onclick="tab=${n};renderGroups()">${label}</button>`).join('')}</div>
+ <section class="pane">${[profile,members,settings][tab]()}</section></div>
+ <div class="box rule"><h3>${icon('bot')}机器人回复规则 ${badge(i)}<small class="push">只读</small></h3><p>${explanation}</p><small>按已保存配置判断。如需调整，请前往 AstrBot → 机器人配置。</small></div>`
+}
+function dialog(title,body){
+ const safeTitle=esc(String(title))
+ $('popup').innerHTML=`<h3>${safeTitle}<button class="push" aria-label="关闭" onclick="$('popup').close()">${icon('close')}</button></h3>${body}`
+ $('popup').showModal()
+}
+function confirmChange(title,message,action,callback,danger=false){
+ dialog(title,`<p>${esc(state().name)} · ${id(selected)}</p><p>${esc(message)}</p><small>仅模拟操作，不会向微信提交。</small><div class="row actions"><button class="mini" onclick="$('popup').close()">取消</button><button id="apply" class="${danger?'danger':'primary'}">${action}</button></div>`)
+ $('apply').onclick=()=>{callback();$('popup').close();render();notify('模拟操作已完成')}
+}
+function edit(k){
+ const s=state(),label=editLabels[k]
+ const shared=k==='name'||k==='notice'
+ if(shared&&!manage())return
+ dialog('编辑'+label,`<form id="editor">
+  ${k==='notice'?'<textarea rows="6" maxlength="2000" id="value"></textarea>':'<input id="value" maxlength="64">'}
+  <div class="actions row"><button type="button" class="mini" onclick="$('popup').close()">取消</button><button class="primary">${k==='notice'?'预览':'保存'}</button></div></form>`)
+ $('value').value=s[k];$('value').focus()
+ $('editor').onsubmit=e=>{
+  e.preventDefault()
+  const v=$('value').value.trim()
+  if(!v&&k!=='remark'){notify(label+'不能为空');$('value').focus();return}
+  function save(){
+   s[k]=v
+   if(k==='nick')s.members.find(m=>m.me).name=v
+   if(!matching().includes(selected))query=''
+   $('popup').close()
+   render()
+   notify(k==='notice'?'群公告已发布':label+'已保存')
+  }
+  if(k!=='notice')return save()
+  dialog('群公告预览',`<p id="notice-preview"></p><div class="actions row"><button class="mini" id="revise">返回编辑</button><button class="primary" id="apply">发布</button></div>`)
+  $('notice-preview').textContent=v
+  $('revise').onclick=()=>{edit(k);$('value').value=v}
+  $('apply').onclick=save
+ }
+}
+function clearNotice(){if(manage())confirmChange('清空群公告','清空后，群成员将无法查看当前公告。','确认清空',()=>state().notice='',true)}
+function member(n){
+ const m=state().members[n]
+ dialog('成员资料',`<p class="row">${face(m.index)}${esc(m.name)} ${roleTag(m.role)}</p><p>${m.uid}</p><button class="link" onclick="copy('${m.uid}')">${icon('copy')}复制成员 ID</button>`)
+}
+function removeMember(n){
+ const s=state(),m=s.members[n]
+ if(manage()&&!m.me&&m.role==='普通成员')confirmChange('移除群成员',`确定将 ${m.name}（${m.uid}）移出此群？`,'确认移除',()=>{s.members.splice(n,1);s.count--},true)
+}
+function invite(){
+ if(!manage())return
+ const s=state()
+ const candidates=['陈星','方圆','江小白','郑遥'].map((name,i)=>({name,uid:'wxid_friend_'+i,index:i+20,role:'普通成员'})).filter(c=>!s.members.some(m=>m.uid===c.uid))
+ dialog('添加成员',`<p class="sub">从模拟联系人中选择</p>${candidates.map((m,i)=>`<button class="row member" style="width:100%" id="friend${i}">${face(m.index)}${m.name}<small>${m.uid}</small><span class="push link">添加</span></button>`).join('')||'暂无可添加的联系人'}`)
+ candidates.forEach((m,i)=>$('friend'+i).onclick=()=>confirmChange('添加群成员',`确认将 ${m.name} 添加到此群？`,'确认添加',()=>{s.members.splice(2,0,m);s.count++}))
+}
+function qr(){
+ dialog('群邀请二维码',`<div style="text-align:center"><p>${esc(state().name)}</p><svg style="width:165px;height:165px" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.4" fill="none"><path d="${paths.qr}"/></svg><p class="sub">样稿占位图，无法扫码入群</p></div>`)
+}
+function info(n){
+dialog(n?'账号管理':'数据概览',`<p style="margin:18px 0">${esc($('bot').selectedOptions[0].text)} · 微信在线</p><p class="sub">${n?'登录和个人资料由账号管理维护。':'连接监控、消息统计和趋势由数据概览提供。'}本样稿仅演示群聊管理。</p>`)
+}
+function matching(){
+return [[0,1,2,3,4,5,6],[7,8,2],[9,1]][bot].filter(i=>(state(i).name+state(i).remark+id(i)).toLowerCase().includes(query.toLowerCase().trim()))
+}
+function renderGroups(){
+const matches=matching()
+$('count').textContent=matches.length
+if(!matches.includes(selected)&&matches.length)selected=matches[0]
+$('entries').innerHTML=matches.map(i=>{
+const {name,count:num,role}=state(i)
+const title=`${avatar(i)}<span><strong>${esc(name)}</strong><small>${num} 人 · ${role}</small></span>`
+return `<button class="item ${selected===i?'selected':''}" onclick="choose(${i})">${title}<i class="dot push ${allowed(i)?'':'off'}"></i></button>`
+}).join('')||'<div class="empty">没有匹配的群聊</div>'
+$('details').innerHTML=matches.length?detail():'<div class="box empty">请更换关键词或清空搜索</div>'
+}
+function choose(i){tab=0;selected=i;opened=true;render();window.scrollTo(0,0)}
+function render(){
+
+const tools=`<div class="tools"><h3>群聊列表 <span class="tag gray" id="count"></span></h3><label>${icon('search')}<input id="query" type="search" aria-label="搜索群聊" placeholder="搜索群名、备注或群 ID" oninput="query=this.value;opened=false;renderGroups()"></label></div>`
+$('view').innerHTML=`<div class="split ${opened?'open':''}"><aside class="box">${tools}<div id="entries"></div><div class="row legend"><i class="dot"></i>允许回复<i class="dot off"></i>限制回复</div></aside><article id="details"></article></div>`
+$('query').value=query
+renderGroups()
+}
+function reset(){tab=0;bot=$('bot').selectedIndex;query='';selected=matching()[0];opened=false;render()}
+$('bot').onchange=reset
+function refresh(){render();notify('模拟数据已刷新')}
+reset()
+</script>
+</html>

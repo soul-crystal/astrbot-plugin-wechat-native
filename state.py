@@ -615,12 +615,14 @@ class StateStore:
                 (status, operation_id, key),
             )
 
-    def recent_action(self, account, thread, action, *, target=None):
+    def recent_action(self, account, thread, action, *, target=None, statuses=()):
+        clause = ""
+        if statuses:
+            clause = "AND status IN (" + ",".join("?" for _ in statuses) + ") "
         row = self.db.execute(
             "SELECT * FROM action_intents WHERE account=? AND thread=? AND action=? "
-            "AND (? IS NULL OR target=?) "
-            "ORDER BY created DESC LIMIT 1",
-            (account, thread, action, target, target),
+            "AND (? IS NULL OR target=?) " + clause + "ORDER BY created DESC LIMIT 1",
+            (account, thread, action, target, target, *statuses),
         ).fetchone()
         return dict(row) if row else None
 
@@ -647,7 +649,9 @@ class StateStore:
             for row in self.db.execute(
                 "SELECT * FROM action_intents WHERE account=? "
                 "AND status IN ('pending','needs_review') "
-                "AND action NOT IN ('wechat_save_favorite_note','wechat_get_favorite_note') "
+                "AND action NOT IN ('wechat_save_favorite_note','wechat_get_favorite_note',"
+                "'wechat_get_own_profile','wechat_update_own_profile',"
+                "'attachment_save','attachment_update','attachment_delete','attachment_send') "
                 "ORDER BY (action='set_labels' AND operation_id IS NULL), created LIMIT 100",
                 (account,),
             )

@@ -2,7 +2,7 @@
 
 [返回 README](../README.md) · [机器人配置](configuration.md) · [运维说明](operations.md)
 
-下文使用推荐版本 Native `v4.7.1`。已有绑定和状态库的实例在 Native `v2.7.1` 至 `v2.8.0` 仍可接收事件；
+下文使用推荐版本 Native `v4.12.1`。已有绑定和状态库的实例在 Native `v2.7.1` 至 `v2.8.0` 仍可接收事件；
 首次绑定需要 Native `v2.9.0` 或更高版本。[Native v4.1.0 兼容性核查](agent-wechat-v4.1.0-compatibility.md)
 
 需要 Docker Compose 和 OpenSSL。已有部署请在**原 Compose 项目**中修改，保留项目名和数据卷。
@@ -87,7 +87,7 @@ services:
         max-file: "3"
 
   agent-wechat:
-    image: ghcr.io/thisnick/agent-wechat-native:v4.7.1
+    image: ghcr.io/thisnick/agent-wechat-native:v4.12.1
     container_name: agent-wechat
     restart: unless-stopped
     network_mode: host
@@ -120,6 +120,8 @@ volumes:
   agent_wechat_native_data:
   agent_wechat_native_scratch:
 ```
+
+[附件库](features.md#微信附件库)默认保存在 `/AstrBot/data/plugin_data/astrbot_plugin_wechat_native/attachments/`，随 `astrbot_data` 一起持久化和备份，无需额外挂载。升级时，如果已有附件库绑定了其他目录，请保留原挂载，并同时备份原目录和 AstrBot 数据。
 
 `astrbot_data` 保存 AstrBot 配置、会话及插件回执，`agent_wechat_native_data` 保存 Native 账号和登录状态；
 升级时保留它们。不要用 `docker compose down -v` 删除登录数据。

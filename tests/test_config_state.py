@@ -18,6 +18,8 @@ def test_config_token_file_and_url(tmp_path):
     assert cfg.load_token() == "synthetic-test-token"
     assert "synthetic-test-token" not in repr(cfg)
     assert cfg.group_reply_mode == "mention"
+    assert cfg.receive_albums and cfg.send_albums
+    assert not {"album_wait_seconds", "album_max_images"} & config_module.CONFIG_METADATA.keys()
     assert cfg.enable_media is True
     assert config_module.DEFAULT_CONFIG["enable_media"] is True
     assert config_module.CONFIG_METADATA["enable_media"]["type"] == "bool"
@@ -50,6 +52,8 @@ def test_config_token_file_and_url(tmp_path):
         {"allowed_users": "u1,u2"},
         {"enable_private_reply": "false"},
         {"enable_media": "true"},
+        {"receive_albums": 1},
+        {"send_albums": "false"},
         {"image_quality_original": "true"},
         {"video_max_mb": 0},
         {"video_max_mb": -1},

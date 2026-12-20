@@ -496,3 +496,37 @@ async def test_native_expired_cursor_is_invalid_cursor(serve, tmp_path):
         assert data["status"] == "invalid_cursor"
     finally:
         await adapter.terminate()
+
+
+@pytest.mark.parametrize(
+    "extra, same_group, valid", [(1, True, True), (1, False, False), (101, True, False)]
+)
+async def test_album_page(serve, tmp_path, extra, same_group, valid):
+    adapter, event, msg = await tool_event(serve, tmp_path, enable_history_tools=True)
+
+    async def handler(req):
+        if req.query.get("cursor") == "after":
+            return web.json_response({"items": [msg]})
+        items = [
+            dict(
+                msg,
+                id=str(i),
+                type=3,
+                body=None,
+                mediaGroup={"id": "a" if not i or same_group else "b", "count": 0, "type": 1},
+            )
+            for i in range(extra + 1)
+        ]
+        return web.json_response({"items": items, "nextCursor": "after"})
+
+    adapter.client.api_url = await serve(handler)
+    try:
+        plugin = object.__new__(module("main").WeChatNativePlugin)
+        page = json.loads(await plugin.wechat_get_recent_messages(event, 1))
+        assert page["ok"] is valid
+        if valid:
+            assert [row["messageId"] for row in page["items"]] == ["0", "1"]
+            following = await plugin.wechat_get_recent_messages(event, 1, page["nextCursor"])
+            assert json.loads(following)["items"][0]["messageId"] == msg["id"]
+    finally:
+        await adapter.terminate()

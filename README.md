@@ -13,7 +13,7 @@ WeChat Native 是 AstrBot 的个人微信适配器。它通过 agent-wechat-nati
 - **智能问答**。私聊发一句「这几款产品有什么区别？」或在群里 @ 机器人提问，让 AI 解答问题、查询信息或接着聊。
 - **个人助理**。接入日历和资讯工具后，在微信里查日程、设置提醒，或让助手把关注的资讯发给你。
 - **群聊助手**。@ 机器人说「总结群聊」，整理讨论要点和待办。还能查看发言排行、发起原生接龙和统计报名。[群聊摘要](docs/features.md#群聊摘要) · [发言排行](docs/features.md#谁最能聊) · [微信群接龙](docs/features.md#微信群接龙)
-- **多模态交互**。发张截图问「这个报错什么意思？」，发条语音提问，或引用 PDF 请机器人提取要点。[媒体读取](docs/features.md#图片识别) · [微信语音收发](docs/features.md#微信语音收发)
+- **多模态交互**。发张截图问「这个报错什么意思？」，发条语音提问，或引用 PDF 请机器人提取要点。[微信相册收发](docs/features.md#微信相册收发) · [媒体读取](docs/features.md#图片识别) · [微信语音收发](docs/features.md#微信语音收发)
 - **智能客服**。接入业务资料或查询工具，让机器人回答常见问题、解释服务流程和处理业务咨询。
 - **企业应用与自动化**。通过 AstrBot 中已授权的 MCP 工具连接 ERP、CRM 和工单系统，在微信里查库存、订单发货状态、客户跟进记录和工单进度。也可结合 Agent 和插件触发业务工作流。
 
@@ -26,15 +26,17 @@ WeChat Native 是 AstrBot 的个人微信适配器。它通过 agent-wechat-nati
 - **联系人与群管理**。使用 Native v4.1.0 或更新版本时，管理员可以在私聊用拼音找联系人和群、查看或编辑联系人标签。获授权的用户还可以管理当前群的备注、通讯录状态和公告，管理员可用 `/群邀请二维码` 获取当前群的邀请图片。[联系人标签与搜索](docs/features.md#联系人标签与拼音搜索native-v410) · [群搜索与设置](docs/features.md#群搜索与群设置native-v410)
 - **音乐卡片**。按歌名点歌、选歌并分享可播放的卡片，需要配合支持 AstrBot `Music` 组件的第三方音乐插件。已有歌曲页链接时，可直接用内置工具分享。[音乐卡片配置](docs/features.md#配合点歌插件发送音乐卡片)
 - **朋友圈**。Native v4.3.0 起，管理员可在私聊用自然语言发布和删除朋友圈，也可授权定时发布。Native v4.4.0 起，引用网页或公众号文章可发布原生卡片。[发布和删除朋友圈](docs/features.md#发布和删除朋友圈native-v430)
+- **微信账号管理**。在面板扫码登录。Native v4.10.0 起，可管理个人资料、头像、朋友圈封面和个人二维码，也可按需开放管理员私聊查询和修改。[账号管理](docs/features.md#微信账号管理native-v4100)
+- **[微信附件库](docs/features.md#微信附件库)**。AstrBot 管理员可在私聊或群聊引用保存文件、图片、视频、语音、文字或合并转发的聊天记录（群聊须真实 @机器人），或在面板上传资料。按目录授权后，用户可在当前私聊或群聊中检索并索取原件。默认关闭。
 - **微信收藏笔记**。Native v4.5.0 起，管理员可把摘要和一张引用图片或一个引用文件保存到机器人的微信收藏，随后在同一私聊按编号取回正文和原附件。[微信收藏笔记](docs/features.md#微信收藏笔记native-v450)
 - **回复范围和权限**。设置私聊与群聊白名单、独立会话和群聊触发模式。群聊默认使用真实 @ 触发模式，也可开启群红包暖场。[回复规则](docs/configuration.md#回复规则)
 - **连接和运行状态**。支持断线自动重连、持久化消息去重和静默循环保护。管理员可在面板扫码登录、查看消息与 Token 统计，也可把断线通知绑定到 Telegram、QQ 或其他已接入 AstrBot 的平台。[运维说明](docs/operations.md) · [循环保护](docs/features.md#自动回复循环保护)
 
-![WeChat Native 面板，展示连接状态、用量概览、已隐藏昵称的会话排行、Token 归因和最近 7 天的消息趋势](https://github.com/soul-crystal/astrbot-plugin-wechat-native/blob/main/docs/wechat-native-panel.png?raw=true)
+![WeChat Native 面板「附件管理」页签，展示资料目录三档权限、配额用量、附件列表与详情编辑区](https://github.com/soul-crystal/astrbot-plugin-wechat-native/blob/main/docs/attachment-panel.png?raw=true)
 
 ## 安装与配置
 
-使用 AstrBot `>=4.29.3,<5` 和 Python `3.12+`。先部署 agent-wechat-native 并登录微信，推荐使用 Native `v4.7.1`。[同机 Docker 部署](docs/deployment.md) · [Native v4.7.1 发布说明](https://github.com/thisnick/agent-wechat/releases/tag/v4.7.1)
+使用 AstrBot `>=4.29.3,<5` 和 Python `3.12+`。先部署 agent-wechat-native 并登录微信，推荐使用 Native `v4.10.0`。[同机 Docker 部署](docs/deployment.md) · [Native v4.10.0 发布说明](https://github.com/thisnick/agent-wechat/releases/tag/v4.10.0)
 
 1. 在 AstrBot 的 **插件管理 → 从链接安装** 中，输入插件仓库地址。[https://github.com/soul-crystal/astrbot-plugin-wechat-native](https://github.com/soul-crystal/astrbot-plugin-wechat-native)
 2. 打开 **机器人 → 新增机器人 → WeChat Native**，填写 Native 服务地址、账号 ID 和 Token。[连接参数](docs/configuration.md#连接信息)
@@ -45,12 +47,13 @@ WeChat Native 是 AstrBot 的个人微信适配器。它通过 agent-wechat-nati
 
 ## 系统架构
 
-[![WeChat Native 系统架构。图中展示微信客户端、Native 守护进程和 AstrBot 插件的消息收发，以及 SQLite、Plugin KV、管理面板和告警。](docs/wechat-native-system-architecture.png)](docs/wechat-native-system-architecture.png)
+[![WeChat Native 系统架构。图中展示微信客户端、Native 守护进程和 AstrBot 插件的消息收发，以及 SQLite、Plugin KV、管理面板和告警。](https://github.com/soul-crystal/astrbot-plugin-wechat-native/blob/main/docs/wechat-native-system-architecture.png?raw=true)](docs/wechat-native-system-architecture.png)
 
 [架构说明](docs/architecture.md)
 
 ## 详细文档
 
+- [私聊和群聊工具推荐](docs/features.md#私聊和群聊工具推荐)按客服、个人助理、工作群、兴趣群和群管理等场景列出人格工具与机器人开关。
 - [Docker 部署](docs/deployment.md)提供 Compose 配置、扫码登录和管理 Token 签发步骤。
 - [机器人配置](docs/configuration.md)列出连接参数、回复策略、聊天工具和语音服务配置。
 - [功能使用指南](docs/features.md)提供功能说明、对话示例和权限要求。

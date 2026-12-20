@@ -7,6 +7,27 @@ from test_adapter import message
 from test_history_tools import tool_event
 
 TOOLS = {
+    "wechat_search_attachments": {"limit", "offset", "dir_id", "query"},
+    "wechat_send_attachment": {"attachment_id", "expected_revision"},
+    "wechat_save_attachment": {
+        "summary",
+        "dir_id",
+        "title",
+        "version_note",
+        "aliases",
+        "when_to_send",
+    },
+    "wechat_update_attachment": {
+        "summary",
+        "title",
+        "dir_id",
+        "version_note",
+        "attachment_id",
+        "replace_file",
+        "aliases",
+        "when_to_send",
+    },
+    "wechat_delete_attachment": {"attachment_id"},
     "wechat_search_messages": {"query", "limit", "cursor"},
     "wechat_get_recent_messages": {"limit", "cursor"},
     "wechat_read_article": {"message_id"},
@@ -40,6 +61,8 @@ TOOLS = {
     "wechat_add_friend_from_card": {"message_id", "message"},
     "wechat_send_music_card": {"url", "title", "singer"},
     "wechat_save_favorite_note": {"text", "include_quote"},
+    "wechat_get_own_profile": {"include_avatar", "include_cover", "refresh"},
+    "wechat_update_own_profile": {"nickname", "signature", "pat_suffix"},
     "wechat_get_favorite_note": {"favorite_id"},
     "wechat_publish_moment": {"text", "include_quote"},
     "wechat_delete_moment": {"moment_id"},
@@ -52,13 +75,21 @@ def test_real_astrbot_registry_exposes_scoped_tools():
 
     registered = {t.name: t for t in llm_tools.func_list if t.name.startswith("wechat_")}
     assert set(registered) == set(TOOLS)
+    search = registered["wechat_search_attachments"].description
+    send = registered["wechat_send_attachment"].description
+    assert "静默检索" in search and "有歧义" in search
+    assert "不预告" in send and "无需文字" in send and "失败" in send
     for name, params in TOOLS.items():
         assert set(registered[name].parameters["properties"]) == params
         signature = inspect.signature(getattr(plugin, name))
         assert set(signature.parameters) - {"self", "event"} == params
         if "limit" in params:
             assert signature.parameters["limit"].default == (
-                12 if name == "wechat_find_stickers" else 20
+                12
+                if name == "wechat_find_stickers"
+                else 0
+                if name == "wechat_search_attachments"
+                else 20
             )
         if "cursor" in params:
             assert signature.parameters["cursor"].default == ""

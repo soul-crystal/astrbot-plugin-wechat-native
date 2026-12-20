@@ -504,7 +504,8 @@ def test_automatic_refresh_preserves_offline_status_and_layout(page, result):
         expect(notice).to_have_text(result["reason"])
     connection_status = page.locator("#connection-status").inner_text()
     wechat_status = page.locator("#wechat-status").inner_text()
-    metrics_top = page.locator(".metrics").bounding_box()["y"]
+    active_content = notice if result.get("health") == "offline" else page.locator(".metrics")
+    metrics_top = active_content.bounding_box()["y"]
 
     for index in (1, 2):
         page.clock.fast_forward(30000)
@@ -512,10 +513,10 @@ def test_automatic_refresh_preserves_offline_status_and_layout(page, result):
         expect(page.locator("#connection-status")).to_have_text(connection_status)
         expect(page.locator("#wechat-status")).to_have_text(wechat_status)
         expect(notice).to_be_visible()
-        assert page.locator(".metrics").bounding_box()["y"] == metrics_top
+        assert active_content.bounding_box()["y"] == metrics_top
         complete(page, result, index)
         expect(page.get_by_role("button", name="刷新", exact=True)).to_be_enabled()
-        assert page.locator(".metrics").bounding_box()["y"] == metrics_top
+        assert active_content.bounding_box()["y"] == metrics_top
 
     page.get_by_role("button", name="刷新", exact=True).click()
     page.wait_for_function("window.pendingChecks.length === 4")
@@ -535,7 +536,7 @@ def test_post_login_checks_preserve_offline_status_until_online(page):
     complete(page, offline_result())
     expect(page.locator("#login-status")).to_contain_text("登录任务已完成")
     expect(page.get_by_role("button", name="刷新", exact=True)).to_be_enabled()
-    metrics_top = page.locator(".metrics").bounding_box()["y"]
+    login_top = page.locator("#login-panel").bounding_box()["y"]
 
     for index in (1, 2):
         page.clock.fast_forward(2000)
@@ -544,7 +545,7 @@ def test_post_login_checks_preserve_offline_status_until_online(page):
         expect(page.locator("#wechat-status")).to_have_text("离线")
         expect(page.locator("#failure-reason")).to_be_hidden()
         expect(page.locator("#login-status")).to_contain_text("登录任务已完成")
-        assert page.locator(".metrics").bounding_box()["y"] == metrics_top
+        assert page.locator("#login-panel").bounding_box()["y"] == login_top
         complete(page, offline_result(), index)
         expect(page.get_by_role("button", name="刷新", exact=True)).to_be_enabled()
 
@@ -819,3 +820,722 @@ def test_qr_login_shows_progress_in_a_single_card(page):
     expect(page.locator("#login-step-2")).to_have_attribute("aria-current", "step", timeout=4000)
     expect(page.locator("#login-step-1")).not_to_have_attribute("aria-current", "step")
     expect(page.locator("#login-qr")).to_be_hidden()
+
+
+def test_profile_tabs_and_private_edit(page):
+    open_view(page, [{"id": "native-1"}, {"id": "native-2"}])
+    page.evaluate("""() => {
+      const original = window.AstrBotPluginView.apiPost;
+      const profile = {nickname:"小橘", username:"wxid_1", gender:"male", region:{},
+          signature:"你好", patSuffix:"", accountId:"a", cover:{available:false}};
+      window.AstrBotPluginView.apiPost = async (endpoint,args) => {
+        if (endpoint !== "connection/profile") return original(endpoint,args);
+        window.calls.push([endpoint,args]);
+        if(args.action === "patch") { Object.assign(profile,args.fields); return {ok:true}; }
+        return {profile,revision:"rev", editable:true,pending:true,mode:"read",version:"4.10.0"};
+      };
+    }""")
+    start_check(page)
+    complete(page, offline_result())
+    expect(page.locator("#login-qr")).to_be_visible()
+    page.get_by_text("数据概览", exact=True).click(timeout=1500)
+    expect(page.locator("#login-qr")).to_be_hidden()
+    page.get_by_text("前往登录").click()
+    expect(page.locator("#login-qr")).to_be_visible()
+    page.locator("#test-connection").click()
+    page.wait_for_function("window.pendingChecks.length===2")
+    complete(page, dict(health="online", state="connected", wechat_online=True), 1)
+    expect(page.locator("#profile-name")).to_have_text("小橘")
+    expect(page.locator("#profile-notice")).to_be_empty(timeout=500)
+    expect(page.locator("#profile-review")).to_have_count(0)
+    page.get_by_role("button", name="编辑个人资料").click()
+    expect(page.locator("#profile-fields")).not_to_contain_text("地区", timeout=500)
+    for label in ("国家或地区", "省份", "城市"):
+        expect(page.get_by_label(label, exact=True)).to_have_count(0)
+    page.get_by_label("昵称", exact=True).fill("小北")
+    page.get_by_text("保存修改").click()
+    expect(page.locator("#profile-name")).to_have_text("小北")
+    expect(page.locator("#profile-toast")).to_have_text("保存成功")
+    fields = page.evaluate("window.calls.find(c=>c[1].action==='patch')[1].fields")
+    assert fields == {"nickname": "小北"}
+    for width in (320, 1280):
+        page.set_viewport_size({"width": width, "height": 800})
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    page.locator("#robot-select").select_option("native-2")
+    expect(page.locator("#profile-name")).to_be_hidden()
+
+
+def test_profile_media_and_reset_confirmation(page):
+    from test_native_client import VALID_PNG
+
+    open_view(page, [{"id": "native-1"}])
+    page.evaluate("""() => {
+      const profile = {nickname:"小橘", avatarAvailable:true, accountId:"a", cover:{}};
+      window.AstrBotPluginView.apiPost = async (endpoint,args) => {
+        window.calls.push([endpoint,args]);
+        if (args.action==="qr-code" || args.action==="reset") {
+          return {image:"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAAB"};
+        }
+        if (args.action==="avatar") return {image:document.createElement("canvas").toDataURL()};
+        if (args.action==="upload") return {ok:true};
+        if (args.action==="signal") return {signal:1};
+        return {profile,revision:"rev",editable:true};
+      };
+    }""")
+    start_check(page)
+    complete(page, dict(health="online", state="connected", wechat_online=True))
+    page.locator("#account-tab").click()
+    expect(page.locator("#profile-avatar img")).to_be_visible()
+    page.locator("#profile-avatar").click()
+    expect(page.locator("#profile-dialog img")).to_be_visible()
+    page.get_by_role("button", name="更换头像", exact=True).click()
+    page.locator("input[type=file]").set_input_files(
+        {"name": "avatar.png", "mimeType": "image/png", "buffer": VALID_PNG}
+    )
+    page.get_by_text("确认更换").click(timeout=2500)
+    expect(page.locator("#profile-dialog")).to_be_hidden()
+    assert page.evaluate("window.calls.find(c=>c[1].action==='upload')[1].kind") == "avatar"
+    page.locator("#personal-qr").click()
+    page.get_by_text("重置二维码", exact=True).click()
+    assert not page.evaluate("window.calls.some(c=>c[1].action==='reset')")
+    page.get_by_text("确认重置").click()
+    expect(page.get_by_text("保存二维码")).to_be_visible()
+    assert page.evaluate("window.calls.filter(c=>c[1].action==='reset').length") == 1
+    page.keyboard.press("Escape")
+    expect(page.locator("#profile-dialog img")).to_have_count(0)
+
+
+def test_remote_profile_signal_preserves_draft(page):
+    page.clock.install()
+    open_view(page, [{"id": "native-1"}])
+    page.evaluate("""() => {
+      window.version=1;
+      window.AstrBotPluginView.apiPost=async (_,args)=>args.action==="signal"
+        ? {signal:window.version}
+        : {profile:{nickname:"昵称"+window.version,gender:"male",region:{},cover:{}},
+           revision:String(window.version),editable:true,mode:"disabled"};
+    }""")
+    start_check(page)
+    complete(page, dict(health="online", state="connected", wechat_online=True))
+    page.locator("#account-tab").click()
+    expect(page.locator("#profile-name")).to_have_text("昵称1")
+    page.evaluate("window.version=2")
+    page.clock.fast_forward(3000)
+    expect(page.locator("#profile-name")).to_have_text("昵称2")
+    page.locator("#edit-profile").click()
+    page.get_by_label("昵称", exact=True).fill("草稿")
+    page.evaluate("window.version=3")
+    page.clock.fast_forward(3000)
+    expect(page.locator("#profile-toast")).to_contain_text("资料已变化")
+    expect(page.get_by_label("昵称", exact=True)).to_have_value("草稿")
+    expect(page.get_by_text("保存修改")).to_be_disabled(timeout=500)
+    page.keyboard.press("Escape")
+    expect(page.locator("#profile-dialog")).to_be_hidden(timeout=500)
+    expect(page.locator("#profile-name")).to_have_text("昵称3")
+
+
+def test_avatar_refresh_does_not_block_profile_save(page):
+    page.clock.install()
+    open_view(page, [{"id": "native-1"}])
+    page.evaluate("""() => {
+      window.version = 1;
+      window.AstrBotPluginView.apiPost = async (_, args) => {
+        if (args.action === "signal") return {signal: window.version};
+        if (args.action === "patch") { window.patch = args; return {ok:true}; }
+        return {profile:{nickname:"小橘", gender:"male", region:{}, cover:{},
+                         avatarRevision:String(window.version)},
+                revision:String(window.version), editRevision:"text1", editable:true};
+      };
+    }""")
+    start_check(page)
+    complete(page, dict(health="online", state="connected", wechat_online=True))
+    page.locator("#account-tab").click()
+    page.locator("#edit-profile").click()
+    page.get_by_label("昵称", exact=True).fill("小北")
+    save = page.get_by_text("保存修改")
+    expect(save).to_be_enabled()
+    page.evaluate("window.version=2")
+    page.clock.fast_forward(3000)
+    expect(page.locator("#profile-toast")).to_be_hidden(timeout=500)
+    expect(save).to_be_enabled(timeout=500)
+    save.click()
+    assert page.evaluate("window.patch.revision") == "text1"
+    assert page.evaluate("window.patch.fields") == {"nickname": "小北"}
+
+
+def test_profile_icons_copy_and_sync_toast(page):
+    page.clock.install()
+    open_view(page, [{"id": "native-1"}])
+    page.evaluate("""() => {
+      Object.defineProperty(navigator, "clipboard", {value:{
+        writeText: async () => {throw new Error("blocked")}
+      }});
+      document.execCommand = command => {
+        if (command !== "copy") return false;
+        window.copied = window.getSelection().toString();
+        return true;
+      };
+      window.AstrBotPluginView.apiPost = async (_,args) => {
+        if (args.action === "sync") return new Promise(resolve => window.finishSync = resolve);
+        return {profile:{nickname:"小橘",alias:"orange",gender:"male",region:{},cover:{}},
+                revision:"rev",editable:true};
+      };
+    }""")
+    start_check(page)
+    complete(page, dict(health="online", state="connected", wechat_online=True))
+    page.locator("#account-tab").click()
+    expect(page.locator("#profile-info .profile-line")).to_have_count(4, timeout=700)
+    for label in ("管理权限", "私聊管理", "上次同步"):
+        expect(page.locator("#profile-info")).not_to_contain_text(label)
+    copy = page.get_by_role("button", name="复制微信号")
+    expect(copy.locator("svg")).to_be_visible(timeout=1000)
+    expect(page.locator("#edit-profile svg")).to_be_visible()
+    expect(page.locator("#change-avatar")).to_have_count(0)
+    for width in (320, 1180):
+        page.set_viewport_size({"width": width, "height": 800})
+        expect(page.locator("#profile-avatar")).to_be_visible()
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    copy.click()
+    assert page.evaluate("window.copied") == "orange"
+    toast = page.locator("#profile-toast")
+    expect(toast).to_contain_text("已复制")
+    expect(copy).to_have_text("")
+    page.evaluate("document.execCommand = () => false")
+    copy.click()
+    expect(toast).to_contain_text("已选中内容")
+    assert page.evaluate("window.getSelection().toString()") == "orange"
+    expect(copy.locator("svg")).to_be_visible()
+    page.evaluate("navigator.clipboard.writeText = async text => { window.copied = text; }")
+    page.get_by_role("button", name="复制机器人 ID").click()
+    assert page.evaluate("window.copied") == "native-1"
+    expect(toast).to_contain_text("已复制")
+    sync = page.get_by_role("heading", name="账号信息").get_by_role(
+        "button", name="从微信同步资料"
+    )
+    expect(sync.locator("svg")).to_be_visible(timeout=1000)
+    expect(sync).to_have_text("")
+    sync.click()
+    expect(sync).to_be_disabled()
+    expect(toast).to_contain_text("正在同步")
+    expect(page.locator("#profile-notice")).to_be_empty()
+    page.evaluate("window.finishSync({profile:{nickname:'小北'},revision:'2',editable:true})")
+    expect(toast).to_contain_text("同步成功")
+    expect(page.locator("#profile-name")).to_have_text("小北")
+    expect(page.locator("#profile-notice")).to_be_empty()
+    page.clock.fast_forward(4000)
+    expect(toast).to_be_hidden()
+    page.locator("#sync-profile").click()
+    page.evaluate("window.finishSync({reason:'同步失败'})")
+    expect(toast).to_contain_text("同步失败")
+    expect(page.locator("#profile-name")).to_have_text("小北")
+
+
+def test_profile_save_error_toast_and_direct_close(page):
+    page.clock.install()
+    open_view(page, [{"id": "native-1"}])
+    page.evaluate("""() => {
+      window.AstrBotPluginView.apiPost = async (_,args) => {
+        if (args.action === "patch") return {reason:"微信未保存修改，请检查填写内容。"};
+        if (args.action === "signal") return {signal:1};
+        return {profile:{nickname:"小橘",gender:"male",region:{},cover:{}},
+                revision:"rev",editable:true};
+      };
+    }""")
+    start_check(page)
+    complete(page, dict(health="online", state="connected", wechat_online=True))
+    page.locator("#account-tab").click()
+    page.locator("#edit-profile").click()
+    signature = page.get_by_label("个性签名", exact=True)
+    signature.fill("新签名")
+    page.get_by_text("保存修改").click()
+    toast = page.locator("#profile-dialog #profile-toast")
+    expect(toast).to_contain_text("微信未保存修改", timeout=500)
+    expect(toast).to_be_in_viewport()
+    expect(signature).to_have_value("新签名")
+    page.clock.fast_forward(4000)
+    expect(toast).to_be_hidden()
+    page.get_by_role("button", name="取消").click()
+    expect(page.locator("#profile-dialog")).to_be_hidden()
+    page.locator("#edit-profile").click()
+    expect(signature).to_have_value("")
+    signature.fill("另一条签名")
+    page.locator("#close-profile").click()
+    expect(page.locator("#profile-dialog")).to_be_hidden()
+
+
+def test_generated_signature_saves_from_profile_only(page):
+    open_view(page, [{"id": "native-1"}, {"id": "native-2"}])
+    page.evaluate("""() => {
+      const profile = {nickname:"小橘",gender:"male",signature:"原签名",cover:{}};
+      window.AstrBotPluginView.apiPost = async (_, args) => {
+        window.calls.push(["profile", args]);
+        if (args.action === "signature") return new Promise(resolve => window.finish = resolve);
+        if (args.action === "patch") { Object.assign(profile,args.fields); return {ok:true}; }
+        if (args.action === "signal") return {signal:1};
+        return {profile, revision:"rev", editRevision:"text", editable:args.bot_id==="native-1"};
+      };
+    }""")
+    start_check(page)
+    complete(page, dict(health="online", state="connected", wechat_online=True))
+    page.locator("#account-tab").click()
+    generate = page.locator("#profile-fields").get_by_role("button", name="AI 生成并保存签名")
+    expect(generate.locator("svg")).to_be_visible(timeout=800)
+    page.locator("#edit-profile").click()
+    expect(page.locator("#profile-dialog button", has_text="生成")).to_have_count(0)
+    field = page.get_by_label("个性签名", exact=True)
+    field.fill("手动修改")
+    page.get_by_text("保存修改").click()
+    expect(page.locator("#profile-signature")).to_have_text("手动修改")
+    page.evaluate("window.calls=[]")
+    generate.click()
+    expect(generate).to_be_disabled()
+    assert page.evaluate("window.calls.at(-1)[1]") == {"bot_id": "native-1", "action": "signature"}
+    page.evaluate("window.finish({signature:'清晨，街角有面包香。'})")
+    expect(page.locator("#profile-signature")).to_have_text("清晨，街角有面包香。")
+    expect(page.locator("#profile-fields")).to_contain_text("清晨，街角有面包香。")
+    expect(page.locator("#profile-dialog")).to_be_hidden()
+    patches = "window.calls.filter(c => c[1].action === 'patch').map(c => c[1])"
+    assert page.evaluate(patches) == [
+        {
+            "action": "patch",
+            "bot_id": "native-1",
+            "revision": "text",
+            "fields": {"signature": "清晨，街角有面包香。"},
+        }
+    ]
+    generate.click()
+    page.evaluate("window.finish({reason:'生成失败'})")
+    expect(page.locator("#profile-toast")).to_have_text("生成失败")
+    expect(page.locator("#profile-signature")).to_have_text("清晨，街角有面包香。")
+    page.set_viewport_size({"width": 320, "height": 600})
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    generate.click()
+    page.locator("#robot-select").select_option("native-2")
+    page.wait_for_function("window.pendingChecks.length === 2")
+    complete(page, dict(health="online", state="connected", wechat_online=True), 1)
+    expect(page.locator("#profile-name")).to_have_text("小橘")
+    page.evaluate("window.finish({signature:'迟到的结果'})")
+    expect(generate).to_have_count(0)
+    assert len(page.evaluate(patches)) == 1
+
+
+def test_group_management(page):
+    open_view(page, [{"id": "native-1"}])
+    page.evaluate("""() => {
+      const group = {room:"r@chatroom",name:"开发群",role:"管理员",rule:"仅 @ 回复",
+                     joined:true,notice:"旧公告",owner:"owner",saved:false};
+      window.AstrBotPluginView.apiPost = async (path,args) => {
+        if(path!=="connection/groups") throw Error();
+        if(args.action==="list") return {scope:"s",items:[group]};
+        if(args.action==="detail") return {group,revision:"v",editable:true};
+        if(args.action==="members") return {items:[{uid:"u",name:"小明",role:"普通成员"}]};
+        if(args.action==="settings") return {pin:false};
+        window.calls.push([path,args]);
+        group[args.action]=args.value;
+        return {status:"accepted"};
+      };
+    }""")
+    start_check(page)
+    complete(page, dict(health="online", state="connected", wechat_online=True))
+    page.set_default_timeout(2000)
+    page.locator("#groups-tab").click()
+    page.locator("#groups-view .item").click()
+    page.get_by_role("button", name="编辑群名称").click()
+    page.locator("#group-value").fill("新群名")
+    page.get_by_role("button", name="保存", exact=True).click()
+    expect(page.locator("#groups-view h2")).to_have_text("新群名")
+    page.get_by_role("button", name="编辑群公告").click()
+    page.locator("#group-value").fill("新公告")
+    page.get_by_role("button", name="预览", exact=True).click()
+    page.get_by_role("button", name="发布", exact=True).click()
+    expect(page.locator("#groups-view .notice p")).to_have_text("新公告")
+    page.get_by_role("button", name="群成员", exact=True).click()
+    expect(page.locator("#groups-view .member")).to_contain_text("小明")
+    page.get_by_role("button", name="群设置", exact=True).click()
+    expect(page.get_by_role("switch", name="置顶聊天")).to_be_visible()
+    page.locator("#overview-tab").click()
+    expect(page.locator("#groups-view")).to_be_hidden()
+
+
+def test_attachment_archive_preview(page):
+    open_view(page, [{"id": "native-1"}])
+    start_check(page)
+    complete(page, {"state": "connected", "wechat_online": True})
+    page.evaluate("""() => {
+      const chat=JSON.stringify({items:[{senderName:"Li",kind:"text",text:"<b>approved</b>"},
+        {kind:"video"}]});
+      const items=["mp4","json"].map((ext,i)=>({id:"a"+i,dir_id:"inbox",title:"Item "+i,
+        filename:"a."+ext,ext,status:"active",aliases:[],source_kind:"chat",
+        source_sender:"Alice",archive_type:i?"chat":null,sha256:"hash",byte_size:i?chat.length:4}));
+      window.AstrBotPluginView.apiPost=async (_,v)=>{
+        if(v.action==="preview")return {ok:true,data:btoa(v.id==="a1"?chat:"demo")};
+        return {ok:true,stats:{used:0,quota:1024,max:1024,logical:0},
+          directories:[{id:"inbox",name:"待整理",visibility:"admin_only",targets:[]}],items};
+      };
+    }""")
+    page.set_default_timeout(2500)
+    page.click("#attachments-tab")
+    root = page.locator("#attachments-view")
+    root.locator(".att-row").first.click()
+    root.get_by_role("button", name="播放视频").click()
+    root.locator("dialog video[controls][src]").wait_for()
+    root.get_by_role("button", name="关闭", exact=True).click()
+    root.get_by_role("button", name="返回列表").click()
+    root.locator('[name="category"]').select_option("chat")
+    assert root.locator(".att-row").count() == 1
+    root.locator(".att-row").click()
+    root.get_by_role("button", name="查看对话").click()
+    root.get_by_text("<b>approved</b>", exact=True).wait_for()
+    root.get_by_text("[视频]", exact=True).wait_for()
+    assert not root.locator("dialog b").count()
+
+
+def test_attachment_large_video_preview_guard(page):
+    open_view(page, [{"id": "native-1"}])
+    start_check(page)
+    complete(page, {"state": "connected", "wechat_online": True})
+    page.evaluate("""() => {
+      window.previewCalls=0;
+      window.downloaded=null;
+      const size=26*1024*1024;
+      window.AstrBotPluginView.download=async (url,params,filename)=>{
+        window.downloaded={url,params,filename};
+      };
+      window.AstrBotPluginView.apiPost=async (_,v)=>{
+        if(v.action==="preview"){window.previewCalls++;return {ok:false,reason:"stop"};}
+        return {ok:true,stats:{used:size,quota:100*1024*1024,max:100*1024*1024,logical:size},
+          directories:[{id:"inbox",name:"待整理",visibility:"admin_only",targets:[]}],
+          items:[{id:"bigvid",dir_id:"inbox",title:"大视频",filename:"big.mp4",ext:"mp4",
+            status:"active",aliases:[],source_kind:"chat",sha256:"hash",byte_size:size}]};
+      };
+    }""")
+    page.set_default_timeout(2500)
+    page.click("#attachments-tab")
+    root = page.locator("#attachments-view")
+    root.locator(".att-row").click()
+    root.get_by_role("button", name="播放视频").click()
+    dlg = root.locator("dialog")
+    expect(dlg).to_contain_text("该视频较大")
+    assert page.evaluate("window.previewCalls") == 0
+    dlg.get_by_role("button", name="下载原件").click()
+    page.wait_for_function("window.downloaded?.filename==='big.mp4'")
+    assert page.evaluate("window.previewCalls") == 0
+    dlg.get_by_role("button", name="仍要在线播放").click()
+    page.wait_for_function("window.previewCalls===1")
+
+
+def test_attachment_audio_preview(page):
+    open_view(page, [{"id": "native-1"}])
+    start_check(page)
+    complete(page, {"state": "connected", "wechat_online": True})
+    page.evaluate("""() => {
+      const items=[{id:"aud1",dir_id:"inbox",title:"客户语音",filename:"voice.wav",ext:"wav",
+        status:"active",aliases:[],source_kind:"chat",source_sender:"Alice",
+        sha256:"hash",byte_size:4}];
+      window.AstrBotPluginView.apiPost=async (_,v)=>{
+        if(v.action==="preview")return {ok:true,data:btoa("demo")};
+        return {ok:true,stats:{used:4,quota:1024,max:1024,logical:4},
+          directories:[{id:"inbox",name:"待整理",visibility:"admin_only",targets:[]}],items};
+      };
+    }""")
+    page.set_default_timeout(2500)
+    page.click("#attachments-tab")
+    root = page.locator("#attachments-view")
+    root.locator('[name="category"]').select_option("audio")
+    assert root.locator(".att-row").count() == 1
+    root.locator(".att-row").click()
+    root.get_by_role("button", name="播放语音").click()
+    root.locator("dialog audio[controls][src]").wait_for()
+    root.get_by_role("button", name="关闭", exact=True).click()
+    expect(root.locator("dialog")).to_have_count(0)
+
+
+def test_attachment_editor(page):
+    open_view(page, [{"id": "native-1"}])
+    start_check(page)
+    complete(page, {"state": "connected", "wechat_online": True})
+    page.evaluate("""() => {
+      window.AstrBotPluginView.apiPost=async (_,v)=>{
+        if (v.action==='overview') return {ok:true,stats:{used:0,quota:1048576,max:1024,logical:0},
+          directories:[{id:'inbox',name:'待整理',visibility:'admin_only',targets:[]},
+            {id:'pub',name:'销售',visibility:'selected',targets:['saved@chatroom','alice','unknown']}],
+          items:[{id:'att_00000001',dir_id:'inbox',title:'报告',filename:'doc'.repeat(35)+'.txt',ext:'txt',
+             status:'disabled',aliases:['旧称'],file_revision:1,source_kind:'chat',byte_size:8,
+             mime_type:'text/plain',sha256:'a'.repeat(64),send_count:3}]};
+        if(v.action==='target_names' && v.id==='pub')
+          return new Promise(resolve=>window.showNames=()=>resolve({
+            ok:true,names:{'saved@chatroom':'研发群',alice:'小林',unknown:'旧会话'}
+          }));
+        if(v.action==='targets')return {ok:false,reason:'请检查连接或手动填写会话 ID。'};
+        window.edited=v; return {ok:true};
+      }
+      window.AstrBotPluginView.download=async ()=>{throw new Error("409");};
+    }""")
+    page.click("#attachments-tab", timeout=2000)
+    root = page.locator("#attachments-view")
+    expect(root.get_by_text("已发 3 次", exact=True)).to_be_visible(timeout=1000)
+    for width in (320, 900, 1280):
+        page.set_viewport_size({"width": width, "height": 760})
+        assert root.evaluate("el => el.scrollWidth <= el.clientWidth")
+    expect(root.get_by_role("button", name="复制附件 ID")).to_be_visible()
+    page.set_viewport_size({"width": 420, "height": 640})
+    root.locator('[data-folder="pub"]').click()
+    root.get_by_role("button", name="编辑目录权限").click()
+    dlg = root.locator("dialog")
+    page.wait_for_function("!!window.showNames", timeout=1500)
+    expect(dlg.get_by_text("unknown", exact=True)).to_be_visible()
+    dlg.get_by_role("button", name="移除unknown").click()
+    page.evaluate("window.showNames()")
+    expect(dlg.get_by_text("旧会话", exact=True)).to_have_count(0)
+    expect(dlg.get_by_text("研发群", exact=True)).to_be_visible(timeout=1000)
+    expect(dlg.get_by_text("小林", exact=True)).to_be_visible()
+    dlg.get_by_role("button", name="移除小林").click()
+    dlg.get_by_role("button", name="查找好友").click()
+    expect(dlg.locator(".af-note")).to_contain_text("手动填写")
+    ids = dlg.locator('[name="targets"]')
+    dlg.get_by_text("手动编辑会话 ID").click()
+    expect(ids).to_have_value("saved@chatroom")
+    expect(ids).to_be_editable()
+    dlg.get_by_role("button", name="关闭").click()
+    root.locator('[data-folder=""]').click()
+    root.locator('[name="search"]').fill("报告")
+    root.locator('[name="filter"]').select_option("disabled")
+    root.locator(".af-list button").click()
+    root.get_by_role("button", name="返回列表").click()
+    expect(root.locator('[name="search"]')).to_have_value("报告")
+    expect(root.locator('[name="filter"]')).to_have_value("disabled")
+    root.locator(".af-list button").click()
+    root.get_by_role("button", name="下载").click()
+    expect(root.locator(".af-note")).to_contain_text("无法下载原件")
+    root.locator("summary").click()
+    audit = root.locator("details dl")
+    expect(audit).to_contain_text("来源方式", timeout=1000)
+    assert audit.evaluate("el => el.scrollWidth <= el.clientWidth")
+    for value in ["text/plain", "a" * 64, "共 3 次"]:
+        expect(audit).to_contain_text(value)
+    expect(root.get_by_role("button", name="保存修改")).to_be_disabled()
+    root.locator('[name="stem"]').fill("新版.exe")
+    expect(root.get_by_text("有未保存修改")).to_be_visible()
+    expect(root.get_by_text("最终展示：新版.exe.txt")).to_be_visible()
+    aliases = root.locator('[name="aliases"]')
+    root.get_by_role("button", name="移除别名 旧称").click()
+    aliases.fill("价格，报价,价格")
+    aliases.press("Enter")
+    expect(root.get_by_text("2/8", exact=True)).to_be_visible()
+    root.get_by_role("button", name="移除别名 价格").click()
+    root.get_by_role("button", name="移除别名 报价").click()
+    for invalid in ["a" * 31, ",".join(map(str, range(9)))]:
+        aliases.fill(invalid)
+        root.get_by_role("button", name="保存修改").click()
+        expect(root.locator(".af-note")).to_contain_text("最多 8 个")
+        assert page.evaluate("!window.edited")
+    aliases.fill("")
+    page.locator('#attachments-view [name="status"]').check()
+    page.locator('#attachments-view [name="dir_id"]').select_option("pub")
+    assert page.evaluate("!window.edited")
+    page.get_by_role("button", name="保存修改").click()
+    page.get_by_role("button", name="确认保存").click()
+    page.wait_for_function("window.edited?.status==='active' && window.edited.dir_id==='pub'")
+    assert page.evaluate("window.edited.filename==='新版.exe.txt' && !window.edited.aliases.length")
+    toast = root.get_by_text("附件修改已保存", exact=True)
+    expect(toast).to_be_visible()
+    expect(toast).to_be_hidden(timeout=4000)
+
+
+def test_attachment_upload_and_late_response(page):
+    open_view(page, [{"id": "native-1"}, {"id": "native-2"}])
+    start_check(page)
+    complete(page, {"state": "connected", "wechat_online": True})
+    page.set_default_timeout(2500)
+    page.evaluate("""() => {
+      const data={ok:true,stats:{used:0,quota:1048576,max:1024,logical:0},
+         directories:[{id:'inbox',name:'待整理',visibility:'admin_only',targets:[]}],items:[]};
+      window.AstrBotPluginView.apiPost=async (_,v)=>{
+        if(v.action==='overview')return data;
+        if(v.action==='commit_upload')window.committed=v;
+        if(v.action==='discard')window.discarded=v;
+        return {ok:true};
+      };
+      window.AstrBotPluginView.upload=async (endpoint,file)=>{
+        if(endpoint.includes("?"))throw new Error("Plugin bridge endpoint is invalid.");
+        window.uploadEndpoint=endpoint;
+        const upload={ok:true,filename:file.name,upload_id:'01',draft:{title:'初稿'}};
+        if(file.name==='late.txt')return new Promise(r=>window.releaseLate=()=>r(upload));
+        return upload;
+      }
+    }""")
+    page.click("#attachments-tab")
+    for name in ["first.txt", "late.txt"]:
+        page.get_by_role("button", name="上传文件").click()
+        page.locator("#attachments-view input[type=file]").set_input_files(
+            dict(name=name, mimeType="text/plain", buffer=b"data")
+        )
+        if name == "first.txt":
+            page.wait_for_function(
+                "window.uploadEndpoint || document.querySelector('dialog .af-note').textContent"
+            )
+            assert not page.locator("dialog .af-note").inner_text()
+            assert (
+                page.evaluate("window.uploadEndpoint") == "connection/attachments/upload/native-1"
+            )
+            aliases = page.locator('dialog [name="aliases"]')
+            aliases.fill("合同，报价")
+            aliases.press("Enter")
+            aliases.fill("文档")
+            page.get_by_role("button", name="入库").click()
+            page.wait_for_function("!!window.committed")
+            assert page.evaluate("window.committed.aliases") == ["合同", "报价", "文档"]
+            page.wait_for_function(
+                "window.committed?.title==='初稿' && window.committed.dir_id==='inbox'"
+            )
+    page.wait_for_function("!!window.releaseLate")
+    page.evaluate("""() => {
+      const select=document.getElementById('robot-select');
+      select.value='native-2';select.dispatchEvent(new Event('change'));window.releaseLate();
+    }""")
+    expect(page.locator("#attachments-view dialog")).to_have_count(0)
+    expect(page.locator("#attachments-view")).not_to_contain_text("late.txt")
+    page.wait_for_function(
+        "window.discarded?.bot_id==='native-1' && window.discarded.upload_id==='01'"
+    )
+
+
+def test_attachment_selection_checks(page):
+    open_view(page, [{"id": "native-1"}])
+    start_check(page)
+    complete(page, {"state": "connected", "wechat_online": True})
+    page.set_default_timeout(2500)
+    page.evaluate("""() => {
+      window.uploads=0;
+      window.AstrBotPluginView.apiPost=async (_,v)=>{
+        if(v.action==='overview')return {ok:true,auto:false,blocked_extensions:['py'],
+          stats:{used:3,reserved:2,quota:10,max:8,logical:3,missing:1,orphans:0},
+          directories:[{id:'pub',name:'销售',visibility:'public',targets:[]}],
+          items:[{id:'a',title:'报价',dir_id:'pub',ext:'txt',filename:'doc.txt',
+                  aliases:[],status:'active',byte_size:3}]};
+        if(v.action==='ai_draft')return {ok:true,draft:{title:'模型草稿'}};
+        return {ok:true};
+      };
+      window.AstrBotPluginView.upload=async (_,f)=>({ok:true,filename:f.name,
+        upload_id:String(++window.uploads),draft:{title:'test'}});
+    }""")
+    page.click("#attachments-tab")
+    root = page.locator("#attachments-view")
+    expect(root.locator(".af-note")).to_contain_text("缺失")
+    expect(root.get_by_text("清理过期残片")).to_have_count(0)
+    root.locator('[data-folder="pub"]').click()
+    dlg = root.locator("dialog")
+    file = dlg.locator("input[type=file]")
+    for replace in (False, True):
+        if replace:
+            root.locator(".af-list button").filter(has_text="报价").click()
+        root.get_by_role("button", name="替换新版" if replace else "上传文件").click()
+        auto = dlg.locator('[name="auto"]')
+        expect(auto).not_to_be_checked()
+        if not replace:
+            auto.check()
+        submit = dlg.get_by_role("button", name="确认替换" if replace else "入库")
+        for name, size in [("x.PY", 1), ("x.txt", 6), ("large.txt", 9)]:
+            file.set_input_files(dict(name="ok.txt", mimeType="text/plain", buffer=b"12345"))
+            expect(submit).to_be_visible()
+            expect(dlg.locator('[name="version_note"]')).to_have_attribute("maxlength", "60")
+            if not replace and auto.is_checked():
+                expect(dlg.locator('[name="title"]')).to_have_value("模型草稿")
+                auto.uncheck()
+                expect(dlg.locator("p")).to_contain_text("无法撤回")
+            before = page.evaluate("window.uploads")
+            file.set_input_files(dict(name=name, mimeType="text/plain", buffer=b"x" * size))
+            expect(dlg.locator(".af-note")).not_to_be_empty()
+            expect(submit).to_have_count(0)
+            assert page.evaluate("window.uploads") == before
+        dlg.get_by_role("button", name="关闭").click()
+
+
+def test_attachment_directory_picker(page):
+    open_view(page, [{"id": "native-1"}])
+    start_check(page)
+    complete(page, {"state": "connected", "wechat_online": True})
+    page.evaluate("""() => {
+      window.AstrBotPluginView.apiPost=async (_,v)=>{
+        if(v.action==='overview')return {ok:true,fallback:true,items:[],
+          directories:[{id:'inbox',name:'待整理',visibility:'admin_only',targets:[]}],
+          stats:{used:0,quota:1024,logical:0}};
+        const suffix=v.friends?'':'@chatroom';
+        return {ok:true,items:['甲','乙'].map(name=>({name,room:name+suffix,
+          rule:v.friends?'私聊':'仅 @ 回复'}))};
+      };
+    }""")
+    page.click("#attachments-tab")
+    root = page.locator("#attachments-view")
+    root.get_by_role("button", name="新建").click()
+    expect(root).not_to_contain_text("使用插件数据目录保存附件", timeout=500)
+    dlg = root.locator("dialog")
+    close = dlg.get_by_role("button", name="关闭")
+    assert close.locator("svg").count() == 1 and not close.inner_text()
+    dlg.get_by_role("radio", name="仅指定会话").check(timeout=1200)
+    for action, label in [("查找群聊", "仅 @ 回复"), ("查找好友", "私聊")]:
+        dlg.get_by_role("button", name=action).click()
+        items = dlg.locator("label:has(input[type=checkbox])").filter(has_text=label)
+        expect(items).to_have_count(2)
+        first, second = [item.bounding_box() for item in items.all()]
+        assert second["y"] > first["y"] + first["height"]
+        items.first.click()
+    expect(dlg.get_by_role("button",name="移除甲")).to_have_count(2)
+    expect(dlg.locator('[name="targets"]')).to_have_value("甲@chatroom\n甲")
+
+
+def test_panel_shared_control_styles(page):
+    open_view(page, [{"id": "native-1"}])
+    start_check(page)
+    complete(page, dict(health="online", state="connected", wechat_online=True))
+    page.evaluate("""() => {
+      const group={room:"r@chatroom",name:"开发群",role:"管理员",joined:true};
+      window.AstrBotPluginView.apiPost=async (path,args)=>{
+        if(path==="connection/attachments")return {ok:true,items:[],directories:[],
+          stats:{used:0,logical:0,quota:1024}};
+        if(path==="connection/profile")return {profile:{nickname:"小橘",region:{},cover:{}},
+          revision:"rev",editable:true};
+        if(args.action==="list")return {items:[group],scope:"s"};
+        return {group,editable:true,revision:"rev"};
+      };
+    }""")
+    page.set_default_timeout(2000)
+
+    def styles(selector):
+        return page.locator(selector).first.evaluate("""el=>{
+          const s=getComputedStyle(el);
+          return [s.fontFamily,s.fontSize,s.fontWeight,s.lineHeight,s.borderRadius,
+                  s.padding,s.backgroundColor,s.color];
+        }""")
+
+    def dialog_styles(title, field, save):
+        return {
+            "title": styles(title),
+            "close": styles('dialog[open] [aria-label="关闭"]'),
+            "input": styles(field),
+            "save": styles(save),
+            "dialog": styles("dialog[open]"),
+        }
+
+    refresh = styles("#test-connection")
+    page.click("#attachments-tab")
+    page.locator("#attachments-view [data-folder]").wait_for()
+    reference_button = styles("#attachments-view .volume-actions button")
+    page.get_by_role("button", name="新建").click()
+    reference = dialog_styles(
+        "dialog[open] h3", 'dialog[open] [name="name"]', "dialog[open] .btn-primary"
+    )
+    page.keyboard.press("Escape")
+    page.click("#account-tab")
+    page.click("#edit-profile")
+    account = dialog_styles(
+        "#dialog-title", "#profile-input-nickname", "#dialog-body .profile-write"
+    )
+    page.keyboard.press("Escape")
+    page.click("#groups-tab")
+    page.click("#groups-view .item")
+    page.get_by_role("button", name="编辑群名称").click()
+    group = dialog_styles("#group-title", "#group-value", "#group-form button:last-child")
+    assert refresh == reference_button
+    assert account == reference
+    assert group == reference

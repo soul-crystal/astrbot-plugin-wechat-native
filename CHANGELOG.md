@@ -1,5 +1,40 @@
 # Changelog
 
+## 0.4.20 — 2026-12-20
+
+- Add the [WeChat Attachment Library](docs/features.md#微信附件库) (`enable_attachments`, disabled by default; `attachment_auto_describe`, disabled by default) with content-addressed deduplicated storage under the plugin data directory, fail-closed library binding, a 100 MiB default per-attachment limit (10 MiB for WeChat images, 25 MiB for voice), and a 1 GiB per-robot quota. (#42)
+- Add an Attachments tab to the Dashboard with flat single-level directory permissions (`admin_only`, `public`, or `selected` chats with target lookup), draft metadata editing, read-only filename extensions, in-place replacement with revision tracking, category filtering, chunked inline preview for images, videos (with a confirmation prompt above 25 MiB), voice audio and chat archives, lazy source-name lookup in audit details, and anomaly-triggered cleanup notices.
+- Add five session-scoped attachment tools (`wechat_search_attachments`, `wechat_send_attachment`, `wechat_save_attachment`, `wechat_update_attachment`, `wechat_delete_attachment`). AstrBot administrators can quote and archive files, images, native videos (falling back from original to normal quality when unavailable or oversized), decoded WAV voice messages, text messages and merged chat history in private chats or in groups with a real `@` mention (saved to `inbox` only). Authorized private and group chats can search and receive files under directory grants, group reply rules, cooldowns, and two-stage pre-send checks.
+- Fix #40. Render group preview dialog text safely without interpreting DOM text as HTML.
+
+## 0.4.19 — 2026-12-19
+
+- Add [Group Management](docs/features.md#面板群聊管理) to the Dashboard. Administrators can search saved groups, sync group details and members, and see how the bot’s reply mode and allowlist apply to each group.
+- With a separate Admin Token, edit the bot’s group nickname and private group remark, save groups to Contacts, pin chats and view invitation QR codes. Group owners and administrators can also rename groups, publish or clear announcements, add friends and remove regular members.
+- Use icon buttons for editing, clearing announcements and viewing group QR codes. Remove the refresh reminder from all Dashboard tabs while keeping automatic refresh enabled.
+
+## 0.4.18 — 2026-12-18
+
+- Filter all 38 WeChat tools by chat type, enabled features and sender permissions before each model request. Shorter tool descriptions also reduce context usage. Existing tool names and parameters stay the same.
+- Keep tools from other plugins available when they share a name with a hidden WeChat tool. Outside WeChat, only authorized scheduled jobs can access the Moments publishing tool.
+- Reject friend and account administration requests from `@im.chatroom` groups. Handle revoked Moments permissions correctly after a plugin reload.
+- Add [tool recommendations for private and group chats](docs/features.md#私聊和群聊工具推荐) with AstrBot persona settings and the corresponding WeChat Native switches for 11 common scenarios.
+
+## 0.4.17 — 2026-12-17
+
+- Move QR code login to the Account Management tab. When WeChat requires login, the Dashboard opens this tab automatically. Usage statistics remain available in the overview.
+- On Native v4.10.0 or later, Dashboard administrators can edit the account’s nickname, gender, signature and Tickle suffix, change the avatar and Moments cover, and view, download or reset the personal QR code. Changes made on other devices refresh automatically. [Account management](docs/features.md#微信账号管理native-v4100)
+- Click the refresh icon beside the signature to generate a new one with AstrBot’s default chat model and save it directly to WeChat. The editor still supports manual changes.
+- Enable `wechat_get_own_profile` and `wechat_update_own_profile` in administrator private chats with `profile_management_mode`. The default is `disabled`. Choose `read` for viewing or `edit` for viewing and editing. Profile changes and personal QR codes require a separate Admin Token.
+- Clarify the settings for receiving and sending photo albums.
+
+## 0.4.16 — 2026-12-16
+
+- Combine up to nine photos into one AstrBot event. In private chats, consecutive photos wait two seconds after the last arrival, including when only one photo is sent. In groups, only photos from the same sender and Native album are combined. Set `receive_albums` to `false` to process photos individually.
+- On Native v4.8.0 or later, send consecutive images and videos in one message chain in batches of up to 99. Batches of three or more request WeChat’s grouped display. Set `send_albums` to `false` to send items individually. [Album usage](docs/features.md#微信相册收发)
+- Accept Native v4.8.0 history pages that extend past the requested limit to finish an album.
+- On Native v4.9.0, `wechat_read_article` supports media-only Official Account articles, lists media types in document order and reports safe failure reasons without exposing media URLs.
+
 ## 0.4.15 — 2026-12-15
 
 - Merge #37. Other AstrBot plugins can now send Music components as native WeChat music cards. Invalid cards are rejected before submission.

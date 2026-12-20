@@ -6,7 +6,7 @@ import re
 import unicodedata
 
 from .event import has_real_mention
-from .native_client import NativeAPIError, SendError
+from .native_client import NativeAPIError, SendError, valid_message_page
 from .tool_support import ToolError, context, encode, error_result, identity, result
 
 START_NOTE = "wechat_start_group_note"
@@ -194,7 +194,7 @@ async def _find_note(ctx, quote, title):
     for _ in range(MAX_HISTORY_PAGES):
         page = await client.messages(ctx.thread, limit=HISTORY_PAGE_SIZE, cursor=cursor)
         items = page.get("items")
-        if not isinstance(items, list) or len(items) > HISTORY_PAGE_SIZE:
+        if not valid_message_page(items, HISTORY_PAGE_SIZE):
             raise ToolError("not_available", "group_note_page_invalid")
         for raw in items:
             if not isinstance(raw, dict):

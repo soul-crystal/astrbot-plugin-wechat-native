@@ -1,3 +1,5 @@
+import {createProfileView} from "./profile.js";
+
 const bridge = window.AstrBotPluginView;
 const status = document.getElementById("connection-status");
 const online = document.getElementById("wechat-status");
@@ -5,6 +7,7 @@ const notice = document.getElementById("connection-reason");
 const reason = document.getElementById("failure-reason");
 const button = document.getElementById("test-connection");
 const select = document.getElementById("robot-select");
+const profileView = createProfileView(bridge, select);
 const chart = document.getElementById("daily-chart");
 const detail = document.getElementById("chart-detail");
 const number = new Intl.NumberFormat("zh-CN");
@@ -842,12 +845,14 @@ async function loadConnection(botId, revision) {
     if (!currentView(botId, revision)) return;
     render(result.state === "connected" ? "connected" : "failed", result.wechat_online, result.reason || "");
     updateLogin(result, botId, revision);
+    profileView.connection(result);
   } catch {
     if (!currentView(botId, revision)) return;
     clearQr();
     loginPanel.hidden = true;
     const entry = loginEntries.get(botId);
     if (entry) entry.allowed = false;
+    profileView.connection({});
     render("failed", null, "检测请求失败，请确认 AstrBot 登录有效后重试");
   }
 }
@@ -945,6 +950,7 @@ expandThreadsButton.addEventListener("click", () => {
 
 button.addEventListener("click", checkConnection);
 select.addEventListener("change", () => {
+  profileView.reset();
   viewRevision++;
   clearQr();
   expandedSessionThreads.clear();

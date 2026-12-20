@@ -2,7 +2,7 @@
 
 [返回 README](../README.md) · [同机 Docker 部署](deployment.md) · [功能使用指南](features.md)
 
-填写连接信息前，先启动 agent-wechat-native 并登录微信。全新环境推荐使用 Native `v4.7.1`。
+填写连接信息前，先启动 agent-wechat-native 并登录微信。全新环境推荐使用 Native `v4.10.0`。
 安装插件后，为机器人选择 AstrBot 配置文件，并在该配置中选择模型。
 
 使用[联系人标签与拼音搜索](features.md#联系人标签与拼音搜索native-v410)或[新增群搜索与设置](features.md#群搜索与群设置native-v410)，需要 Native `v4.1.0` 或更新版本。
@@ -30,6 +30,8 @@ Native Token 需要目标账号的 **read + send + media** 权限。同机 Docke
 | --- | --- | --- |
 | `enable_private_reply` | `true` | 是否回复私聊 |
 | `enable_media` | `true` | 启用图片、PDF 与语音接收；群聊支持引用媒体 + @提问，或先发送再 @并使用读取指令 |
+| `receive_albums` | `true` | 开启 `enable_media` 后合并微信原生相册和私聊连续图片，每批最多 9 张。见[微信相册收发](features.md#微信相册收发) |
+| `send_albums` | `true` | Native v4.8.0 起批量发送同一消息链中连续的图片和视频，至少 3 项时请求合并展示 |
 | `image_quality_original` | `false` | 以原图画质发送图片；关闭时按标准画质发送，微信端会压缩。开启后 JPEG 原样发送，PNG、GIF、WebP 转为全分辨率 JPEG |
 | `video_max_mb` | `25` | 单个发送视频源文件的大小上限，填写正整数，单位 MB（1 MB = 1,048,576 字节）。实际取此值和 Native 上传、视频发送上限中的最小值 |
 | `send_gif_as_sticker` | `true` | GIF 以微信表情发送；开启时走 Native 的贴纸制备通道，失败则回退普通图片 |
@@ -60,6 +62,17 @@ AstrBot 的模型开关、全局白名单和插件权限仍需正确配置。
 如需私聊也默认引用原消息，可在 AstrBot 配置文件中开启 `platform_settings.reply_with_quote`；
 引用范围与限制见[消息引用回复](features.md#消息引用回复)。
 
+## 微信附件库
+
+机器人表单提供两个开关，默认均关闭。
+
+- **启用微信附件库**（`enable_attachments`）。开启后在面板「附件管理」中维护文件和授权。[查看使用示例](features.md#微信附件库)
+- **自动生成附件标题和用途**（`attachment_auto_describe`）。启用附件库后生效。开启后会将非私有附件的文件名和部分内容发送给 AstrBot 默认对话模型。「待整理」等仅管理员可见的目录跳过自动识别。
+
+默认单附件上限 100 MiB，每个机器人共用 1 GiB 空间。原生视频归档使用附件上限，与发送视频的 `video_max_mb` 分开。微信图片仍限制为 10 MiB，微信语音归档限制为 25 MiB。已有自定义上限保持不变。同一群内重复发送同一附件需间隔 5 分钟。默认由模型判断用户是否明确索取，自动生成描述关闭。
+
+新附件库默认使用插件数据目录，随 [AstrBot 数据](deployment.md)一起持久化。已有自定义设置仍按原值读取，详见[运行时参数](SPEC-wechat-attachments.md#8-配置项定义configpy)。
+
 ## 群聊摘要配置
 
 在机器人参数中开启 `enable_group_summary`，保持 `group_reply_mode: mention`。
@@ -76,13 +89,16 @@ AstrBot 的模型开关、全局白名单和插件权限仍需正确配置。
 
 ## 当前聊天工具配置
 
+先看[私聊和群聊工具推荐](features.md#私聊和群聊工具推荐)，按场景选择 AstrBot 人格可用的工具，再对照下表开启对应功能。
+
 | 配置 | 默认值 | 用途 |
 |---|---|---|
 | `enable_history_tools` | `false` | 开启历史搜索、最近消息、群资料及成员查询。Native v4.1.0 起支持管理员私聊搜索群，v4.2.0 起可按请求读取公众号正文 |
+| `profile_management_mode` | `disabled` | [管理员私聊管理资料](features.md#微信账号管理native-v4100)。`disabled` 关闭，`read` 仅查看，`edit` 查看和修改。面板权限独立 |
 | `enable_wechat_actions` | `false` | 开启当前群管理、自身消息撤回和管理员私聊的收藏笔记。群设置和群邀请二维码需要 Native v4.1.0，[收藏笔记](features.md#微信收藏笔记native-v450)需要 v4.5.0 |
 | `moments_cron_job_ids` | `[]` | 授权自动公开发布朋友圈的 AstrBot 未来任务 ID，投递地须为当前机器人的管理员私聊。[配置定时发布](features.md#定时自动发布朋友圈) |
 | `wechat_action_admins` | `[]` | 可管理群设置和撤回消息的真实 `senderId`，空列表不授权任何人 |
-| `admin_token_file` | `/run/secrets/wechat-admin-token` | 管理凭据文件，用于面板扫码登录、群管理、好友申请写操作、联系人标签写操作和创建收藏笔记 |
+| `admin_token_file` | `/run/secrets/wechat-admin-token` | 管理凭据文件，用于面板扫码登录、资料修改、个人二维码、群管理、好友申请写操作、联系人标签写操作和创建收藏笔记 |
 | `enable_friend_requests` | `false` | 启用微信好友管理工具与好友申请通知，Native v2.7.1 起可用。Native v4.1.0 起也开启联系人标签工具，v4.2.0 起支持企微名片加好友及新增联系人资料字段 |
 | `enable_contact_cards` | `true` | 启用原生名片工具，需 Native v3.9.0 或更高版本。收到名片时保持静默 |
 | `enable_music_cards` | `false` | 启用歌曲页链接分享和 AstrBot `Music` 组件发送。按歌名点歌需要[配合第三方音乐插件](features.md#配合点歌插件发送音乐卡片)。推荐 Native v4.7.1，最低 v4.2.0 |

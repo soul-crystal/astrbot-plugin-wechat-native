@@ -6,9 +6,12 @@ from datetime import datetime
 from astrbot.api.star import StarTools
 from astrbot.api.web import json_response, request
 
+from . import attachment_panel
 from .config import PLUGIN_ID, NativeConfig
 from .connection_probe import probe_connection, saved_robots
+from .group_panel import GroupPanel
 from .login_session import LoginError
+from .own_profile import ProfilePanel, generate_signature
 from .panel_analytics import (
     ThreadNameCache,
     merge_panel_data,
@@ -37,6 +40,70 @@ class ConnectionView:
         self.context = context
         self.login_sessions = login_sessions
         self._name_cache = ThreadNameCache()
+        self.profiles = ProfilePanel(login_sessions.kv) if login_sessions else None
+        self.group_panel = GroupPanel(login_sessions.kv) if login_sessions else None
+
+    async def attachments(self):
+        return await attachment_panel.endpoint(self, "json")
+
+    async def attachment_upload(self, bot_id):
+        return await attachment_panel.endpoint(self, "upload", bot_id=bot_id)
+
+    async def attachment_download(self):
+        return await attachment_panel.endpoint(self, "download")
+
+    async def groups(self):
+        try:
+            self._authorize_login()
+            values = await request.json()
+            if not isinstance(values, dict) or request.query:
+                raise LoginError("群聊请求参数无效", 400)
+            bot = next(
+                (
+                    r
+                    for r in saved_robots(self.context, enabled_only=True)
+                    if r["id"] == values.get("bot_id")
+                ),
+                None,
+            )
+            if not bot:
+                raise LoginError("请选择已启用的机器人", 404)
+            return _json(await self.group_panel.handle(bot, values))
+        except LoginError as error:
+            return json_response(
+                {"reason": error.reason},
+                status_code=error.status,
+                headers={"Cache-Control": "no-store"},
+            )
+        except Exception:
+            return _json({"reason": "群聊请求未完成，请刷新核对。"})
+
+    async def profile(self):
+        try:
+            self._authorize_login()
+            values = await request.json()
+            if not isinstance(values, dict) or request.query:
+                raise LoginError("资料请求参数无效", 400)
+            bot = next((r for r in saved_robots(self.context, enabled_only=True)
+                        if r["id"] == values.get("bot_id")), None)
+            if not bot:
+                raise LoginError("请选择已启用的机器人", 404)
+            if values.get("action") == "signature" and set(values) == {"action", "bot_id"}:
+                return _json(await generate_signature(self.context))
+            if values.get("action") == "signal" and set(values) == {"action", "bot_id"}:
+                adapter = self.context.get_platform_inst(bot["id"])
+                config = NativeConfig.from_dict(bot)
+                active = getattr(adapter, "native_config", None)
+                if (active and active.account_id == config.account_id
+                        and active.api_url == config.api_url):
+                    return _json({"signal": getattr(adapter, "profile_signal", None)})
+                return _json({"signal": None})
+            return _json(await self.profiles.handle(bot, values))
+        except LoginError as error:
+            return json_response({"reason": error.reason}, status_code=error.status,
+                                 headers={"Cache-Control": "no-store"})
+        except Exception:
+            return _json({"reason": "请求未完成，请稍后刷新。"})
 
     def _robots(self):
         # Read saved settings, including disabled/unstartable robots. Never use

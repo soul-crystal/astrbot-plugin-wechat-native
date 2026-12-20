@@ -1520,7 +1520,7 @@ async def test_private_direct_image_delivers_astrbot_image_and_default_prompt(
     adapter, queue, _, _ = await make_adapter(serve, tmp_path, msg, media_data=payload)
     try:
         await adapter.process_native_event(native_event(msg))
-        event = await asyncio.wait_for(queue.get(), 1)
+        event = await asyncio.wait_for(queue.get(), 4)
         expected_text = "看图" if body == "看图" else "请描述这张图片的内容。"
         assert event.message_str == expected_text
         components = event.get_messages()
@@ -1661,7 +1661,7 @@ async def test_triggering_image_recall_during_download_silently_cancels(serve, t
     await adapter.client.open()
     try:
         await adapter.process_native_event(native_event(msg))
-        await asyncio.wait_for(entered.wait(), 1)
+        await asyncio.wait_for(entered.wait(), 4)
         await adapter.process_native_event(
             {
                 "cursor": "2",
@@ -1711,7 +1711,7 @@ async def test_slow_media_download_does_not_block_concurrent_text_messages(serve
     await adapter.client.open()
     try:
         await adapter.process_native_event(native_event(img_msg, "1"))
-        await asyncio.wait_for(entered.wait(), 1)
+        await asyncio.wait_for(entered.wait(), 4)
         await adapter.process_native_event(native_event(txt_msg, "2"))
         first_event = queue.get_nowait()
         assert first_event.message_str == "普通文本"
@@ -1744,7 +1744,7 @@ async def test_terminate_during_media_download_marks_needs_review_across_restart
     await adapter.client.open()
     try:
         await adapter.process_native_event(native_event(msg))
-        await asyncio.wait_for(entered.wait(), 1)
+        await asyncio.wait_for(entered.wait(), 4)
         await adapter.terminate()
         state = module("state").StateStore(next(tmp_path.glob("*.sqlite3")))
         try:

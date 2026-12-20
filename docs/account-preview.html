@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>账号管理 · WeChat Native 交互样稿</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f7fb;color:#15233b;font:14px/1.55 "Segoe UI","Microsoft YaHei",sans-serif;--card:white;--line:#e3e9f1;--muted:#627188;--blue:#245fdb;--soft:#eff5ff}
+main{width:min(1100px,92%);margin:30px auto}header,nav,.row,h2,.identity,button,.actions{display:flex;align-items:center;gap:10px}h1,h2,p{margin:0}h1{font-size:20px}h2{font-size:17px;margin-bottom:12px}small,footer,.label,p{color:var(--muted)}.push{margin-left:auto}button,select,input{font:inherit;border-radius:8px;background:var(--card);color:inherit;border:1px solid var(--line);padding:8px 14px}button,select{cursor:pointer}button{justify-content:center;font-weight:500;gap:7px}button:hover{filter:brightness(.94);border-color:#94b4ef}svg{display:block}button svg,h2 svg{width:17px;height:17px}h2 svg,.link{color:var(--blue)}.primary,.brand{background:#2563eb;color:white;border-color:transparent}.brand{padding:9px;border-radius:11px}.badge,.online{font-size:12px;border-radius:6px;padding:3px 8px;color:var(--blue);background:var(--soft);font-weight:500}.online{color:#087954;background:#def8ed;border-radius:20px}.online:before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#10b981;margin:0 6px 1px 0}
+nav{border-bottom:1px solid var(--line);gap:28px;margin:16px 0 20px}nav button,.link{border:none;background:transparent;padding:12px 2px;color:var(--muted)}nav button{border-radius:0;border-bottom:3px solid transparent;font-size:15px}nav .active{color:var(--blue);border-color:currentColor;font-weight:600}.link{padding:4px;color:var(--blue);font-size:14px}
+article,section,dialog{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;box-shadow:0 3px 9px #14295005}#scene{height:clamp(162px,17vw,214px);position:relative;background:center/cover}#scene>svg{width:100%;height:100%}#scene button{position:absolute;right:18px;top:16px;background:#12315966;border-color:#ffffff66;color:white;font-size:13px;backdrop-filter:blur(8px)}
+.identity{padding:18px 30px 23px;gap:22px}#avatar{position:relative;width:120px;height:120px;margin-top:-56px;border:5px solid var(--card);border-radius:26px;padding:0;background:#ffdc9d center/cover;box-shadow:0 3px 8px #16305618}#avatar>svg{width:100%;height:100%}#avatar span{position:absolute;bottom:4px;right:4px;background:#162643bb;color:white;border-radius:50%;padding:6px}strong{font-size:24px;overflow-wrap:anywhere}.bio{min-width:0;flex:1;overflow-wrap:anywhere}.bio p{margin:2px 0}.grid{display:grid;grid-template-columns:1.45fr 1fr;gap:20px;margin-top:20px}section,dialog{padding:22px 26px}.row{border-top:1px solid var(--line);min-height:49px;padding:9px 0;overflow-wrap:anywhere}.label{width:25%;min-width:86px;flex:none}.row:first-child{border:0}.row input,.row select{width:100%;min-width:0}.actions{justify-content:flex-end;margin-top:16px}footer{text-align:center;font-size:12px;margin:20px}.wide{width:100%;background:var(--soft);color:var(--blue);border:none;margin-top:10px}dialog{color:inherit;width:min(420px,94%);max-height:92vh;overflow:auto;box-shadow:0 18px 70px #0d193533}dialog::backdrop{background:#101c3466;backdrop-filter:blur(3px)}canvas{display:block;margin:16px auto;max-width:100%;height:auto}#toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#172943;color:white;border-radius:10px;padding:10px 18px;white-space:nowrap}#metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}#metrics strong{display:block;margin-top:12px}#chart{display:flex;align-items:end;height:210px;gap:5%;margin:24px 0}#chart div{flex:1;background:#6399f8;border-radius:6px 6px 0 0;text-align:center;color:white} [hidden]{display:none!important}
+@media(max-width:760px){main{margin:16px auto}header,.identity{flex-wrap:wrap}header .push{margin:0}header .badge{margin-right:auto}h1{font-size:17px}header select{width:100%;order:3}.grid,#metrics{grid-template-columns:1fr;gap:14px}.identity,section{padding:16px}.identity{gap:12px}#avatar{width:83px;height:83px;margin-top:-72px;border-radius:19px}.identity .push{width:100%}strong{font-size:20px}.bio .row{flex-wrap:wrap}#scene{height:148px}nav{margin:6px 0 14px}.brand{padding:6px}header button{padding:7px}input,select{font-size:16px}}
+@media(prefers-color-scheme:dark){body{color-scheme:dark;--card:#182235;--line:#2b3952;--muted:#abb9d0;--blue:#93bbff;--soft:#243755;color:#eef4ff;background:#101828}}
+</style>
+<main>
+<header><span class="brand"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M4 17a9 9 0 1 1 4 3l-5 1z"/><path d="M8 12h2m4 0h2"/></svg></span><h1>WeChat Native 面板</h1><span class="badge">交互样稿</span><select class="push" id="bot" aria-label="选择机器人"><option>微信助手 · wechat_01</option><option>生活助手 · wechat_02</option></select><button data-i="sync" onclick="syncNow()">刷新</button></header>
+<nav><button onclick="tab(0)">数据概览</button><button class="active" onclick="tab(1)">账号管理</button></nav>
+<div id="overview" hidden><div id="metrics"></div><section style="margin-top:20px"><h2>消息趋势 · 最近 7 天</h2><div id="chart"></div></section></div>
+<div id="account">
+<article>
+<div id="scene">
+<svg viewBox="0 0 1100 210" preserveAspectRatio="xMidYMid slice" aria-label="日出时的雪山与湖泊">
+<defs>
+<linearGradient id="sky" x2="0" y2="1"><stop stop-color="#80bbeb"/><stop offset=".48" stop-color="#ffdfbd"/><stop offset="1" stop-color="#fff2c7"/></linearGradient>
+<linearGradient id="lake" x2="0" y2="1"><stop stop-color="#b0dcee"/><stop offset="1" stop-color="#468bb4"/></linearGradient>
+<linearGradient id="light"><stop stop-color="#fff0" /><stop offset=".5" stop-color="#ffe3ad"/><stop offset="1" stop-color="#fff0"/></linearGradient>
+<path id="tree" d="M0 0l-4 12h2l-5 11h3l-6 13h20L4 23h3L2 12h2Z"/>
+</defs>
+<path fill="url(#sky)" d="M0 0h1100v210H0z"/><circle cx="674" cy="81" r="34" fill="#fff7d5"/>
+<path fill="#ffefe0" opacity=".7" d="M81 46l127-5 32-6 76 6 69 3zm638 18 80-9 82 6zM450 28l59-6 94 4z"/>
+<path fill="#a7b7d1" d="M0 125L280 68l77 31 94-45 37 20 21-6 130 58 69-34 27 6 93-52 70 36 88-32 114 45v56H0"/>
+<path fill="#678eb9" d="M0 92l87-45 44 17 29-4 35 14 76-48 57 32 18-2 71 48 39-18 134 55H0"/>
+<path fill="#fff1df" d="M194 75l77-49 57 32 18-2 39 27-48-18-10 8-40-24 16 23-40-28-31 30 5-14zm201 6 56-27 37 20 21-6 45 21-42-10-28 9-32-25-21 17 3-10zm372 0 61-35 70 36-67-23 12 15-23-12z"/>
+<path fill="#4979a3" d="M0 68l113 23 92-8 130 32 43-6 163 28H0M1100 28L993 67l-58 1-108 30-40 2-125 40h438"/>
+<path fill="url(#lake)" d="M0 134h1100v76H0z"/><path fill="url(#light)" d="M480 134h350v76H480z"/>
+<path fill="#fff4d6" d="M603 138h127l-86 3 62 4-95 2 80 3-57 4 94 3-130 3 80 3-40 3 96 4-142 4 109 5-46 3 109 5-167 2 117 4-85 6 135 3-172 3z"/>
+<path fill="#24557a" d="M0 68l115 36 99 12 103 25 95 8H0M1100 77L975 98l-99 31-113 14h337"/>
+<path fill="#123c58" d="M0 109l171 39 140 24 83 38H0M1100 101l-115 45-84 15-65 30-80 19h344"/>
+<g id="forest" fill="#123c58"/><path stroke="#465e74" stroke-width="1.6" fill="none" d="M559 50q5-2 9 3 3-6 9-5m10-12q4-1 6 2 2-4 6-3m-74 7q3-1 5 2 2-4 5-3"/>
+</svg>
+<button data-i="camera" onclick="photo('cover')">更换封面</button></div>
+<div class="identity">
+<button id="avatar" aria-label="更换头像" onclick="photo('face')">
+<svg viewBox="0 0 100 100"><path fill="#b34d28" d="M17 55L12 12Q30 16 41 30H60Q70 17 88 12L83 55Z"/><path fill="#5c3831" d="M20 22l6 25 10-12m44-13-6 25-10-12"/>
+<path fill="#f68a36" d="M9 65Q23 24 50 26T91 65Q52 113 9 65"/>
+<path fill="#fff6db" d="M9 64q20-9 41 7 21-16 41-7-41 53-82 0"/><g fill="#392f30"><circle cx="34" cy="54" r="3.4"/><circle cx="66" cy="54" r="3.4"/><path d="M44 68q6-4 12 0-6 11-12 0"/></g></svg>
+<span data-i="camera"></span></button>
+<div class="bio"><div style="display:flex;gap:10px;align-items:center"><strong id="nick"></strong><span class="online" style="flex:none">在线</span></div><p id="alias"></p><div id="signature"></div></div>
+<button class="push" data-i="qr" onclick="showQR()">我的二维码</button></div>
+</article>
+<div class="grid"><section><h2 data-i="user">个人资料<button class="push link" id="edit" data-i="pen" onclick="render(true)">编辑</button></h2><form id="profile"></form></section>
+<section><h2 data-i="info">账号信息</h2><div id="details"></div><button class="wide" data-i="sync" onclick="syncNow()">从微信同步资料</button></section></div></div>
+<footer>Native v4.10.0 · 模拟数据，所有更改仅在本页生效，刷新浏览器后还原</footer></main>
+<dialog id="modal"></dialog><div id="toast" role="status" hidden></div>
+<script>
+const $=id=>document.getElementById(id)
+const paths={camera:'M3 7h4l2-3h6l2 3h4v13H3z M16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0',sync:'M21 12a9 9 0 1 1-3-6l3 3m0-6v6h-6',qr:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h4v4m-7 0h2m5-7h.1',user:'M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21a8 6 0 0 1 16 0',pen:'M4 16L17 3l4 4L8 20l-5 1zM14 6l4 4',info:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 11v6m0-10v.5'}
+document.querySelectorAll('[data-i]').forEach(el=>el.insertAdjacentHTML('afterbegin','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[el.dataset.i]+'"/></svg>'))
+for(let i=0;i<120;i++){
+ const x=i*3.2, s=(.28+Math.abs(Math.sin(i*77))**4*2)*(1-x/390)
+ for(const side of [0,1]) $('forest').insertAdjacentHTML('beforeend','<use href="#tree" transform="translate('+(side?1100-x:x)+' '+(118+x*(side?.31:.24)-34*s)+') scale('+s+')"/>')
+}
+const bots=[{data:['小橘','未设置','山里有风，消息有回音。','的脑袋'],alias:'orange_helper',mode:'仅查看'},{data:['小灰','男','今天也要记得喝水。','的肩膀'],alias:'daily_helper',mode:'查看和修改'}]
+let b=bots[0],timer
+function note(t){$('toast').textContent=t;$('toast').hidden=false;clearTimeout(timer);timer=setTimeout(()=>$('toast').hidden=true,2400)}
+function leave(){return !$('edit').hidden||confirm('放弃未保存的资料修改？')}
+function tab(i){if(!leave())return;render();$('account').hidden=!i;$('overview').hidden=!!i;document.querySelectorAll('nav button').forEach((n,j)=>n.classList.toggle('active',i===j))}
+$('bot').onchange=()=>{if(!leave()){$('bot').selectedIndex=bots.indexOf(b);return}b=bots[$('bot').selectedIndex];render()}
+function syncNow(){b.time=new Date().toTimeString().slice(0,8);$('time').textContent=b.time;note('模拟同步完成')}
+function render(editing=false){
+ const n=bots.indexOf(b)
+ $('metrics').innerHTML=['本月接收消息','本月发送消息','活跃会话'].map((l,i)=>'<section>'+l+'<strong>'+[[12843,3572,82],[7894,1298,36]][n][i].toLocaleString()+'</strong></section>').join('')
+ $('chart').innerHTML=[54,78,49,88,62,96,71].map(v=>'<div style="height:'+v+'%">'+v*(n?9:17)+'</div>').join('')
+ $('nick').textContent=b.data[0];$('alias').textContent='微信号：'+b.alias;$('signature').textContent=b.data[2]
+ for(const [id,key] of [['avatar','face'],['scene','cover']]){
+ const el=$(id);el.style.backgroundImage=b[key]?'url('+b[key]+')':'none';el.firstElementChild.style.display=b[key]?'none':'block';el.firstElementChild.style.filter=n?'hue-rotate(180deg)':''
+ }
+ $('edit').hidden=editing
+ $('details').innerHTML=['账号 ID','机器人 ID','私聊管理','上次同步'].map((k,i)=>'<div class="row"><span class="label">'+k+'</span>'+['wxid_demo_0'+(n+1),'wechat_0'+(n+1),'<span class="badge">'+b.mode+'</span>','<span id="time">'+(b.time||'14:32:08')+'</span>'][i]+'</div>').join('')
+ const f=$('profile');f.replaceChildren()
+ ;['昵称','性别','个性签名','拍一拍'].forEach((k,i)=>{
+ const l=document.createElement('label');l.className='row';l.innerHTML='<span class="label">'+k+'</span>'
+ const a=document.createElement(editing?(i===1?'select':'input'):'span')
+ if(editing){if(i===1)for(const v of ['未设置','男','女']){const o=new Option(v,v);o.disabled=v==='未设置'&&b.data[1]!==v;a.add(o)}a.value=b.data[i];a.required=!i;a.name='field'+i}
+ else a.textContent=b.data[i]||'未设置'
+ l.append(a);f.append(l)
+ })
+ if(editing){
+ f.insertAdjacentHTML('beforeend','<small id="pat"></small><div class="actions"><button type="button" onclick="render()">取消</button><button class="primary" id="save">保存修改</button></div>')
+ const values=()=>Array.from(new FormData(f).values(),v=>v.trim())
+ f.oninput=()=>{const d=values();$('pat').textContent='预览：朋友拍了拍我'+d[3];$('save').disabled=!d[0]||d.every((v,i)=>v===b.data[i])};f.oninput()
+ f.onsubmit=e=>{e.preventDefault();b.data=values();render();syncNow();note('资料已更新（仅本页）')}
+ }
+}
+const m=$('modal')
+function popup(title,body){m.innerHTML='<h2>'+title+'<button class="push link" aria-label="关闭" onclick="this.closest(&quot;dialog&quot;).close()">✕</button></h2>'+body;if(!m.open)m.showModal()}
+function showQR(){
+ popup('我的二维码','<center id="who"></center><canvas width="232" height="232"></canvas><p style="text-align:center">仅作演示，无法扫码添加好友</p><div class="actions"><button class="link" style="color:#dc4141" onclick="resetCode()">重置二维码</button><button class="primary" id="download">保存示意图</button></div>')
+ $('who').textContent=b.data[0];const c=m.querySelector('canvas'),g=c.getContext('2d');g.fillStyle='white';g.fillRect(0,0,232,232);g.fillStyle='#182235'
+ for(let i=0;i<25;i++)for(let j=0;j<25;j++)if(Math.sin(i*997+j*557+(b.seed||0)+bots.indexOf(b))>0)g.fillRect(16+i*8,16+j*8,8,8)
+ for(const [x,y] of [[16,16],[160,16],[16,160]])for(let i=0;i<4;i++){g.fillStyle=i%2?'#182235':'white';g.fillRect(x-8+i*8,y-8+i*8,72-16*i,72-16*i)}
+ $('download').onclick=()=>{const a=document.createElement('a');a.download='demo.png';a.href=c.toDataURL();a.click()}
+}
+function resetCode(){popup('重置个人二维码？','<p>重置后旧二维码将失效。本次仅更换示意图。</p><div class="actions"><button onclick="showQR()">取消</button><button style="background:#c33;color:white" onclick="b.seed=Math.random()*6;showQR()">确认重置</button></div>')}
+function photo(key){
+ const face=key==='face'
+ popup(face?'更换头像':'更换朋友圈封面','<p>选择本地图片，拖动调整位置。图片不会上传。</p><input style="width:100%;margin-top:12px" type="file" accept="image/png,image/jpeg" id="file"><p id="error"></p><canvas hidden style="touch-action:none;cursor:move" width="'+(face?512:1100)+'" height="'+(face?512:214)+'"></canvas><input type="range" aria-label="缩放" min="1" max="3" step=".01" value="1" style="width:100%" id="zoom" disabled><button disabled class="primary wide" id="apply">确认更换</button>')
+ const c=m.querySelector('canvas'),z=$('zoom'),w=c.width,h=c.height
+ $('file').onchange=async e=>{
+ const file=e.target.files[0];$('apply').disabled=z.disabled=true;c.hidden=true
+ if(!file||!['image/png','image/jpeg'].includes(file.type)||file.size>10485760){$('error').textContent='请选择 10 MB 以内的 PNG 或 JPEG';return}
+ let img;try{img=await createImageBitmap(file)}catch{$('error').textContent='无法读取图片';return}
+ $('error').textContent='';c.hidden=z.disabled=$('apply').disabled=false;z.value=1
+ let x=0,y=0,last
+ function draw(){const s=Math.max(w/img.width,h/img.height)*z.value,W=img.width*s,H=img.height*s;x=Math.min((W-w)/2,Math.max((w-W)/2,x));y=Math.min((H-h)/2,Math.max((h-H)/2,y));const g=c.getContext('2d');g.clearRect(0,0,w,h);g.drawImage(img,(w-W)/2+x,(h-H)/2+y,W,H)}
+ c.onpointerdown=e=>{last=e;c.setPointerCapture(e.pointerId)}
+ c.onpointermove=e=>{if(!c.hasPointerCapture(e.pointerId))return;x+=(e.clientX-last.clientX)*w/c.clientWidth;y+=(e.clientY-last.clientY)*h/c.clientHeight;last=e;draw()}
+ z.oninput=draw;draw();$('apply').onclick=()=>{b[key]=c.toDataURL();m.close();const target=document.getElementById(face?'avatar':'scene');target.style.backgroundImage='url('+b[key]+')';target.firstElementChild.style.display='none';note('已更换本地预览')}
+ }
+}
+render()
+</script></html>
+
+
